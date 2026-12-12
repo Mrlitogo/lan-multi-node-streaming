@@ -1,43 +1,78 @@
 NOTICE
 ======
 
-This project is an independent derivative work built on top of open-source
-software. It is not affiliated with, endorsed by, or sponsored by OSSRS or
-the other projects listed below.
+本软件（局域网多节点流媒体分发系统）为独立开发的衍生应用，基于并使用了以下
+开源软件。本软件与下列项目的作者及组织无隶属关系。
 
--------------------------------------------------------------------------------
-1. SRS (Simple Realtime Server) — core streaming server
--------------------------------------------------------------------------------
-Project : SRS (Simple Realtime Server)
-Author  : initiated and led by Mr. Yang Chengli (Winlin)
-License : MIT
-Repo    : https://github.com/ossrs/srs
-Site    : https://ossrs.io
+本 NOTICE 文件及同目录的 LICENSE、THIRD-PARTY-LICENSES/ 目录，在再分发本软件
+（含源码与安装包）时应一并保留，不得删除。
 
-This project uses SRS as its streaming engine (RTMP ingest, HTTP-FLV/HLS
-delivery, edge cluster with on-demand origin pull, HTTP API and callbacks).
-The SRS core has NOT been modified by this project. The full MIT license
-text of SRS is reproduced in THIRD-PARTY-LICENSES/SRS-LICENSE.txt.
+---------------------------------------------------------------------------
+一、核心依赖
+---------------------------------------------------------------------------
+项目   ：SRS (Simple Realtime Server)
+作用   ：实时流媒体服务器（收流、分发、边缘回源、HTTP API 与回调）
+作者   ：杨成立先生（Winlin）发起并主持开发
+许可   ：MIT
+仓库   ：https://github.com/ossrs/srs
+官网   ：https://ossrs.io
+许可全文：见 THIRD-PARTY-LICENSES/SRS-LICENSE.txt
 
-We express our sincere gratitude to Mr. Yang Chengli and all contributors,
-testers and users of the SRS community.
+本软件未修改 SRS 内核，仅通过配置模板、HTTP API 与回调与其集成。
+谨向杨成立先生及 SRS 社区全体贡献者致以诚挚感谢。
 
--------------------------------------------------------------------------------
-2. Other open-source components used at runtime
--------------------------------------------------------------------------------
-- flv.js  — browser FLV player — https://github.com/bilibili/flv.js
-- nginx   — HTTP entry / reverse proxy — https://nginx.org
-- Flask   — web backend framework — https://github.com/pallets/flask
-- Docker  — container runtime — https://www.docker.com
-- Python  — runtime language — https://www.python.org
-- Ubuntu  — operating system — https://ubuntu.com
+---------------------------------------------------------------------------
+二、其他运行时组件
+---------------------------------------------------------------------------
+以下组件以独立程序或库的形式使用，遵循各自许可证；许可全文请见各项目官方
+仓库中的 LICENSE 文件。
 
-Each component is distributed under its own license. Please refer to the
-LICENSE file in the corresponding upstream repository for the exact terms.
+1) flv.js
+   作用：浏览器端 FLV 播放器
+   许可：Apache License 2.0
+   仓库：https://github.com/bilibili/flv.js
 
--------------------------------------------------------------------------------
-3. License of this project
--------------------------------------------------------------------------------
-This project is released under the MIT License (see LICENSE).
-When redistributing this project, please keep this NOTICE file and the
-third-party license texts in THIRD-PARTY-LICENSES/.
+2) nginx
+   作用：统一入口与反向代理
+   许可：BSD 2-Clause
+   官网：https://nginx.org
+
+3) Flask
+   作用：鉴权与控制台后端框架
+   许可：BSD 3-Clause
+   仓库：https://github.com/pallets/flask
+
+4) Docker / Docker Compose
+   作用：容器化运行环境
+   许可：Apache License 2.0
+   官网：https://www.docker.com
+
+5) Python
+   作用：运行语言与标准库
+   许可：PSF License
+   官网：https://www.python.org
+
+6) Ubuntu
+   作用：服务器操作系统（含基础镜像）
+   许可：多种开源许可证（GPL、LGPL、BSD、MIT 等）
+   官网：https://ubuntu.com
+
+---------------------------------------------------------------------------
+三、关于离线镜像
+---------------------------------------------------------------------------
+本软件发布的离线镜像基于公开的 Ubuntu、SRS、nginx 等官方镜像构建。镜像内包含
+的第三方组件（含 GPL/LGPL 等许可证的组件）遵循其各自许可证，对应源代码可从
+各项目官方仓库或发行版官方源获取。本软件不对上述第三方组件主张任何权利。
+
+---------------------------------------------------------------------------
+四、本软件许可证
+---------------------------------------------------------------------------
+本软件以 MIT 许可证发布，全文见同目录 LICENSE 文件。
+
+---------------------------------------------------------------------------
+五、再分发要求
+---------------------------------------------------------------------------
+1. 再分发本软件（源码或安装包）时，须保留本 NOTICE、LICENSE 与
+   THIRD-PARTY-LICENSES/ 目录；
+2. 不得删除或修改本软件及第三方组件的版权声明；
+3. 第三方组件的使用条件以其各自许可证为准。
