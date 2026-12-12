@@ -1,0 +1,22 @@
+# 文件对应表 —— 由 deploy.py 的 TEMPLATES 生成。
+# 格式：模板名=目标路径（每行一项，绝对路径）。
+alert.py=/opt/live/alert.py
+apply.py=/opt/live/apply.py
+auth.py=/opt/live/auth.py
+check.py=/opt/live/check.py
+compose.yaml=/opt/live/compose.yaml
+console.html=/opt/live/web/console.html
+index.html=/opt/live/web/index.html
+install.sh=/opt/live/install.sh
+liveconfig=/opt/live/liveconfig
+livepack=/opt/live/livepack
+make_poster.py=/opt/live/make_poster.py
+nginx.conf=/opt/live/nginx.conf
+passwd_util.py=/opt/live/passwd_util.py
+player.html=/opt/live/web/players/index.html
+safe-reboot.sh=/opt/live/safe-reboot.sh
+secret_check.py=/opt/live/secret_check.py
+service-control.py=/opt/live/service-control.py
+srs.conf=/opt/live/srs.conf
+stats.py=/opt/live/stats.py
+system.conf=/opt/live/system.conf

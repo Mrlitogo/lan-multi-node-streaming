@@ -1,0 +1,148 @@
+#!/bin/bash
+# ============================================================================
+#  从机：从主机同步"静态网页文件"（播放器 / 官方控制台 / 原生播放器开关标记）
+#
+#  为什么需要它：从机的观看页、播放器、官方控制台用的都是**主机那一套文件**
+#  （从机自己不生成这些页面）。
+#
+#  什么时候在从机上跑一次：
+#      * 主机换了播放器封面、改了播放器页面
+#      * 主机升级了部署包（players/console 有变化）
+#
+#  ⚠️ 2026-10-14 之后，「SRS 原生播放器入口」那个开关**不需要再同步了**：
+#     从机页面现在直接跨源问主机（主机在 /players/ 上开了 CORS），开关一动
+#     从机页面刷新后立刻跟着变。下面仍然会把标记文件同步过来，只作为
+#     "主机暂时连不上"时的兜底。
+#
+#  原理：这些文件在主机上是**静态的**（主机网页端口直接就能取），这里按清单逐个
+#        curl 下来。清单是下面 STATIC_FILES 里那份 —— 主机那边加了新文件时要更新它
+#        （命令：在主机上 `cd /opt/live/web && find players console -type f | sort`）。
+#
+#  ⚠️ 不动从机自己的两个文件：web/index.html（导航页）、web/nav.js（线路信息）。
+#     所以清单里**故意不含** players/index.html 之外我们自己改的东西 —— 实际上
+#     players/index.html 是主机那套自写播放器，从机要用同一份，所以它在清单里。
+#
+#  用法（在从机上，要 sudo）：  sudo edge-sync
+# ============================================================================
+set -u
+BASE=/opt/live-edge
+WEB="$BASE/web"
+
+mid="$(grep -E '^MASTER_IP=' "$BASE/edge.conf" | cut -d= -f2)"
+mport="$(grep -E '^MASTER_WATCH_PORT=' "$BASE/edge.conf" | cut -d= -f2)"
+mport="${mport:-8888}"
+[ -n "$mid" ] || { echo "  出错：edge.conf 里没有 MASTER_IP"; exit 1; }
+SRC="http://$mid:$mport"
+
+STATIC_FILES="
+players/api-server_index.html
+players/crossdomain.xml
+players/css/bootstrap.min.css
+players/flv.min.js
+players/img/tooltip.png
+players/index.html
+players/js/adapter-7.4.0.js
+players/js/adapter-7.4.0.min.js
+players/js/AdobeFlashPlayerInstall.swf
+players/js/bootstrap.min.js
+players/js/dash.all.min.js.map
+players/js/dash-v4.5.1.all.min.js
+players/js/hls-1.4.14.min.js
+players/js/hls.min.js.map
+players/js/jquery-1.12.2.min.js
+players/js/jquery-1.12.2.min.map
+players/js/json2.js
+players/js/mpegts-1.7.3.min.js
+players/js/mpegts.js.map
+players/js/srs.log.js
+players/js/srs.page.js
+players/js/srs.player.js
+players/js/srs.publisher.js
+players/js/srs.sdk.js
+players/js/srs.utility.js
+players/js/swfobject.js
+players/js/winlin.utility.js
+players/nginx_index.html
+players/poster-default.jpg
+players/rtc_player.html
+players/rtc_publisher.html
+players/srs_bwt.html
+players/srs_chat.html
+players/srs_gb28181.html
+players/srs-http-server_index.html
+players/srs_player_deprecated.html
+players/srs_player.html
+players/srs_publisher_flash.html
+players/srs_publisher.html
+players/vlc.html
+players/whep.html
+players/whip.html
+"
+
+# ---------------------------------------------------------------------------
+#  SRS 原生控制台（/console/ng_index.html）—— 2026-10-21 改
+#
+#  以前是"从主机 curl 下来"，但主机的 /console/ 是要登录的（auth_request），
+#  所以 curl 到的是 302 登录页，存成文件后从机控制台只剩 145 字节的
+#  「302 Found」——1.5 和 1.7 上就是这么坏的。
+#
+#  这些页面本来就是 **SRS 镜像自带**的静态文件，直接从镜像里拷，不依赖主机、
+#  不需要登录、也不怕主机换密码。
+# ---------------------------------------------------------------------------
+sync_console_from_image() {
+  local img="registry.cn-hangzhou.aliyuncs.com/ossrs/srs:6" cid size
+  docker image inspect "$img" >/dev/null 2>&1 || return 1
+  cid="$(docker create "$img" 2>/dev/null)" || return 1
+  rm -rf "$WEB/console"
+  if docker cp "$cid:/usr/local/srs/objs/nginx/html/console" "$WEB/console" >/dev/null 2>&1; then
+    docker rm -f "$cid" >/dev/null 2>&1
+    size="$(stat -c%s "$WEB/console/ng_index.html" 2>/dev/null || echo 0)"
+    [ "$size" -gt 1000 ] || return 1
+    return 0
+  fi
+  docker rm -f "$cid" >/dev/null 2>&1
+  return 1
+}
+
+echo "从主机 $SRC 同步静态文件…"
+total=0; ok=0; miss=0
+for rel in $STATIC_FILES; do
+  total=$((total + 1))
+  dst="$WEB/$rel"
+  mkdir -p "$(dirname "$dst")"
+  if curl -fsS --max-time 25 -o "$dst.tmp" "$SRC/$rel" 2>/dev/null; then
+    mv -f "$dst.tmp" "$dst"
+    ok=$((ok + 1))
+  else
+    rm -f "$dst.tmp"
+    miss=$((miss + 1))
+    [ "$miss" -le 5 ] && echo "    （主机没有：$rel）"
+  fi
+done
+
+# 原生播放器开关：主机开着就有这个文件、关着就没有。
+# 2026-10-14 起这只是**兜底**（从机页面自己会跨源问主机，见 web/index.html），
+# 留着它是为了"主机临时连不上"时，从机还能按上次同步到的状态显示。
+if curl -fsS --max-time 10 -o "$WEB/players/native-player.on.tmp" \
+     "$SRC/players/native-player.on" 2>/dev/null; then
+  mv -f "$WEB/players/native-player.on.tmp" "$WEB/players/native-player.on"
+  echo "  原生播放器入口：主机【开着】（从机页面自己也会问主机，这份是兜底副本）"
+else
+  rm -f "$WEB/players/native-player.on.tmp" "$WEB/players/native-player.on"
+  echo "  原生播放器入口：主机【关着】（从机页面自己也会问主机，这份是兜底副本）"
+fi
+
+# SRS 原生控制台：**从 SRS 镜像里拷**（主机的 /console/ 要登录，不能直接 curl）
+echo
+echo "SRS 原生控制台页面（/console/）…"
+if sync_console_from_image; then
+  echo "  就绪：$(du -sh "$WEB/console" 2>/dev/null | cut -f1)（打开 http://<这台IP>:<网页端口>/console/ng_index.html）"
+else
+  echo "  ✗ 没拷成：这台机器上没有 SRS 镜像，或镜像里没有 console 目录。"
+  echo "    先确认：docker images | grep ossrs   再重跑：sudo edge-sync"
+fi
+
+chown -R "$(stat -c '%U:%G' "$BASE")" "$WEB" 2>/dev/null || true
+echo
+echo "  完成：同步 $ok / $total 个文件（主机上没有的 $miss 个）"
+echo "  从机导航页会实时问主机那个开关，刷新页面即可生效（不用为开关跑这个命令）。"

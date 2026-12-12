@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>直播系统 · 从机</title>
+<!-- 从机的页面 = 主机那套的逻辑 + 一个"线路 N"标识。
+     地址不写死：都由 /nav.js 提供（edgeconfig 按 edge.conf 生成），
+     所以改了主机地址或线路号，这里自动跟着变，不用改这个文件。 -->
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+        font-family: 'Ubuntu', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+        background: #2c2c2c; color: #f5f5f5; min-height: 100vh;
+        display: flex; justify-content: center; align-items: center;
+    }
+    .container {
+        background: #3c3c3c; padding: 40px 64px 18px; border-radius: 8px;
+        text-align: center; border-top: 4px solid #E95420; min-width: 340px;
+    }
+    /* 线路标识：观众一眼知道自己在看第几号线路 */
+    .line-badge {
+        display: inline-block; margin-bottom: 18px; padding: 4px 14px;
+        border: 1px solid #E95420; border-radius: 999px;
+        color: #E95420; font-size: 12px; letter-spacing: 1px;
+    }
+    h1 { font-size: 24px; font-weight: 400; margin-bottom: 8px; color: #fff; }
+    .subtitle { font-size: 13px; color: #888; margin-bottom: 30px; letter-spacing: 1px; }
+    .btn {
+        display: block; padding: 14px 48px; border-radius: 4px; text-decoration: none;
+        font-size: 16px; background: #E95420; color: #fff; border: none;
+        transition: background 0.15s; min-width: 260px; font-weight: 400;
+    }
+    .btn:hover { background: #c7431a; }
+    .btn.secondary { background: #504f4f; color: #f5f5f5; }
+    .btn.secondary:hover { background: #5c5c5c; }
+    .btn-stack { display: flex; flex-direction: column; gap: 12px; }
+    .minor { margin-top: 34px; text-align: right; font-size: 12px; line-height: 2; }
+    .minor a { color: #6b6b6b; text-decoration: none; }
+    .minor a:hover { color: #b0b0b0; text-decoration: underline; }
+</style>
+</head>
+<body>
+    <div class="container">
+        <div class="line-badge" id="lineBadge">线路</div>
+        <h1>直播系统</h1>
+        <div class="subtitle">LIVE STREAMING</div>
+        <div class="btn-stack">
+            <a id="watchBtn" href="/players/index.html?autostart=true" class="btn">观看直播</a>
+            <!-- SRS 原生播放器入口：跟**主机**那个开关走。
+                 主机打开开关时 /players/native-player.on 存在、关掉时删除。
+                 从机看不到主机的磁盘，所以这个页面是**跨源 HEAD 主机那个文件**
+                 （主机在 /players/ 上开了 CORS）—— 所以这里默认隐藏，
+                 问过主机之后再决定显示。见下面脚本里的说明。 -->
+            <a id="nativeBtn" href="/players/srs_player.html" class="btn secondary" style="display:none">观看直播（SRS 原生播放器）</a>
+        </div>
+        <div class="minor">
+            <!-- 从机没有自己的控制台，这个入口去**主机**的控制台 -->
+            <div><a id="consoleLink" href="#">控制台（主机）</a></div>
+        </div>
+    </div>
+    <script src="/nav.js"></script>
+    <script>
+    (function () {
+        var cfg = window.LIVE_EDGE || {};
+        var origin = location.origin;
+        var name = 'livestream';
+        var port = location.port || '80';
+        var schema = location.protocol.replace(':', '');
+
+        // 这台的标识：**名字为主**（用户 2026-10-17：认机器靠 IP + 自定义名字，
+        // 线路号不是必须的）。配了线路号就顺带显示，没有就只显示名字。
+        var badge = document.getElementById('lineBadge');
+        var dispName = cfg.name || '';
+        if (badge) {
+            if (cfg.line) {
+                badge.textContent = '线路 ' + cfg.line + (dispName ? ' · ' + dispName : '');
+            } else {
+                badge.textContent = dispName || '从机';
+            }
+        }
+        document.title = '直播系统' + (dispName ? ' · ' + dispName : (cfg.line ? ' · 线路 ' + cfg.line : ''));
+
+        var n = document.getElementById('nativeBtn');
+        if (n) n.href = origin + '/players/srs_player.html?autostart=true&stream=' + name + '.flv' +
+            '&server=' + location.hostname + '&port=' + port + '&api=' + port + '&schema=' + schema;
+
+        // 2026-10-21：多路流。这台从机能显示哪几路，由主机后台「从机 → 频道」决定；
+        // 从机自己不存这份名单（拿不到就只显示默认频道，和以前一模一样）。
+        var stack = document.querySelector('.btn-stack');
+        function playerLink(nm) {
+            return origin + '/players/index.html?autostart=true&stream=' + encodeURIComponent(nm);
+        }
+        function paint(chans) {
+            if (!chans || !chans.length) chans = [{ name: name }];
+            var html = chans.map(function (c) {
+                var label = (chans.length === 1) ? '观看直播' : ('观看 · ' + c.name);
+                return '<a class="btn" href="' + playerLink(c.name) + '">' + label + '</a>';
+            }).join('');
+            if (!stack) return;
+            stack.innerHTML = html;
+            if (n) stack.appendChild(n);
+        }
+        var masterForChannels = cfg.masterOrigin || '';
+        if (!masterForChannels && cfg.master) {
+            try { masterForChannels = new URL(cfg.master).origin; } catch (e) { masterForChannels = ''; }
+        }
+        if (masterForChannels) {
+            fetch(masterForChannels + '/channels?edge=' + encodeURIComponent(location.hostname) + '&_=' + Date.now(),
+                  { cache: 'no-store' })
+                .then(function (r) { return r.json(); })
+                .then(function (j) { paint(j.channels); })
+                .catch(function () { paint(null); });
+        } else {
+            paint(null);
+        }
+
+        // 控制台入口：指向**主机**（从机没有控制台）
+        var c = document.getElementById('consoleLink');
+        if (c && cfg.master) c.href = cfg.master;
+
+        // SRS 原生播放器入口：**直接问主机**（跟主机那个开关走）。
+        //
+        // 2026-10-14 踩过的坑：一开始这里读的是**从机自己**的
+        // /players/native-player.on，结果主机网页上把开关关掉，从机还是显示 ——
+        // 因为那个标记文件在**主机的磁盘**上，从机看不见（除非手动跑 edge-sync）。
+        // 现在改成跨源 HEAD 主机的那个文件：主机开着有文件(200) → 显示；
+        // 关掉没文件(404) → 隐藏。**即时生效，不用同步**。
+        // 主机那边为此在 /players/ 上加了 Access-Control-Allow-Origin（见 deploy/nginx.conf）。
+        //
+        // 兜底：万一主机连不上（网络/主机没开），退回看从机本地那份 edge-sync
+        // 带过来的标记 —— 那种情况下按上次同步的状态显示，而不是把入口弄没。
+        function showNative(on) {
+            if (n && on) n.style.display = 'block';
+        }
+        function fallbackLocalFlag() {
+            fetch('/players/native-player.on?_=' + Date.now(), { method: 'HEAD', cache: 'no-store' })
+                .then(function (r) { showNative(!!(r && r.ok)); })
+                .catch(function () { showNative(false); });
+        }
+        if (n) {
+            // 主机的根地址优先用 nav.js 里的 masterOrigin；老版本的 nav.js 没有
+            // 这个字段，就从 master（控制台地址）里切出来 —— 这样页面不依赖
+            // edgeconfig 是否重新生成过 nav.js。
+            var master = cfg.masterOrigin || '';
+            if (!master && cfg.master) {
+                try { master = new URL(cfg.master).origin; } catch (e) { master = ''; }
+            }
+            if (!master) {
+                fallbackLocalFlag();
+            } else {
+                fetch(master + '/players/native-player.on?_=' + Date.now(),
+                      { method: 'HEAD', cache: 'no-store' })
+                    .then(function (r) { showNative(!!(r && r.ok)); })
+                    .catch(function () { fallbackLocalFlag(); });
+            }
+        }
+    })();
+    </script>
+</body>
+</html>

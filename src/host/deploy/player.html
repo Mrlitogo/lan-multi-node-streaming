@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>观看直播</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+        font-family: 'Ubuntu', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+        background: #1c1c1c; color: #e8e8e8;
+        min-height: 100vh; display: flex; flex-direction: column;
+        align-items: center; justify-content: center;
+        padding: 16px;
+    }
+    .player-box {
+        width: min(1280px, 96vw);
+        background: #000; border-radius: 6px;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.6);
+        overflow: hidden; position: relative;
+    }
+    .title-bar {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 10px 16px; background: #2a2a2a;
+        font-size: 14px; color: #ccc;
+    }
+    .title-bar .dot {
+        display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+        background: #888; margin-right: 8px; vertical-align: middle;
+    }
+    .title-bar .dot.live { background: #e95420; animation: pulse 1.6s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.35} }
+    .title-bar .status { font-size: 12px; color: #888; }
+    /* 固定 16:9：否则无流时 video 元素会塌缩，容器比例被压扁、封面跟着变形 */
+    .video-wrap { position: relative; width: 100%; background: #000; aspect-ratio: 16 / 9; }
+    video {
+        width: 100%; height: 100%; display: block; background: #000;
+        object-fit: contain;   /* 非 16:9 的流也不会被拉伸 */
+    }
+    .overlay {
+        position: absolute; inset: 0; display: flex;
+        flex-direction: column; align-items: center; justify-content: center;
+        color: #999; font-size: 14px; line-height: 2; text-align: center;
+        pointer-events: none; padding: 20px;
+    }
+    .overlay.hidden { display: none; }
+
+    /* 海报层：没人推流时显示封面图（上传的封面，或默认占位图） */
+    .poster {
+        position: absolute; inset: 0;
+        background: #0b0e14;
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center;
+        overflow: hidden;
+    }
+    .poster.hidden { display: none; }
+    .poster img {
+        position: absolute; inset: 0;
+        width: 100%; height: 100%;
+        object-fit: contain;
+    }
+    .poster-hint {
+        position: absolute; left: 0; right: 0; bottom: 0;
+        padding: 14px 16px;
+        background: linear-gradient(transparent, rgba(0,0,0,0.85));
+        color: #cbd5e1; font-size: 14px; text-align: center;
+        letter-spacing: 0.5px;
+    }
+
+    /* "点击开启声音"：只在静音时出现，点一下就没。
+       放在顶部，避免和播放器自带的底部控制条打架。 */
+    .sound-hint {
+        position: absolute; left: 50%; top: 14px; transform: translateX(-50%);
+        background: rgba(233, 84, 32, 0.94); color: #fff;
+        border: none; border-radius: 999px;
+        padding: 9px 22px; font-size: 14px; letter-spacing: 0.5px;
+        font-family: inherit; cursor: pointer;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    }
+    .sound-hint:hover { background: #c7431a; }
+    .sound-hint.hidden { display: none; }
+
+    .ctrl {
+        display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+        padding: 10px 16px; background: #2a2a2a; font-size: 12px; color: #aaa;
+    }
+    button {
+        background: #3c3c3c; border: 1px solid #4a4a4a; color: #ddd;
+        padding: 5px 14px; border-radius: 4px; cursor: pointer;
+        font-size: 12px; font-family: inherit;
+    }
+    button:hover { background: #4a4a4a; }
+    button.primary { background: #E95420; border-color: #E95420; color: #fff; }
+    button.primary:hover { background: #c7431a; }
+    .url { font-family: monospace; color: #888; font-size: 11px; word-break: break-all; }
+
+    /* 画面中央的显眼提示（操作反馈用，2 秒后淡出） */
+    .toast {
+        position: absolute; left: 50%; top: 50%;
+        transform: translate(-50%, -50%) scale(0.92);
+        background: rgba(0, 0, 0, 0.82);
+        border: 2px solid rgba(233, 84, 32, 0.9);
+        color: #fff;
+        padding: 18px 34px;
+        border-radius: 10px;
+        font-size: 22px;
+        font-weight: 600;
+        letter-spacing: 1px;
+        white-space: nowrap;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.25s, transform 0.25s;
+        box-shadow: 0 8px 32px rgba(0,0,0,0.7);
+        z-index: 10;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    .toast.info { border-color: rgba(96,165,250,0.9); }
+    .toast.error { border-color: rgba(240,90,70,0.95); }
+    @media (max-width: 600px) { .toast { font-size: 17px; padding: 14px 24px; } }
+</style>
+</head>
+<body>
+
+<div class="player-box">
+    <div class="title-bar">
+        <span><span class="dot" id="liveDot"></span><span id="streamTitle">直播</span></span>
+        <span class="status" id="statusText">初始化中…</span>
+    </div>
+
+    <div class="video-wrap">
+        <video id="player" controls autoplay muted playsinline></video>
+        <!-- 海报层：无人推流时显示（上传的封面，或默认占位图） -->
+        <div class="poster" id="poster">
+            <img id="posterImg" src="/players/poster-default.jpg?_=0" alt="直播尚未开始">
+            <div class="poster-hint" id="posterHint">直播尚未开始，画面开启后将自动播放</div>
+        </div>
+        <div class="overlay" id="overlay">
+            <div>正在加载播放器…</div>
+        </div>
+        <!-- 静音提示：浏览器要求自动播放必须静音，但观众不该自己去找小喇叭 -->
+        <button class="sound-hint hidden" id="soundHint" type="button">点击开启声音</button>
+        <div class="toast" id="toast"></div>
+    </div>
+
+    <div class="ctrl">
+        <button class="primary" id="loadBtn">重新连接</button>
+        <button id="fsBtn">全屏</button>
+        <!-- 流名称输入框对观众隐藏（脚本仍会读它，也可用 ?stream=xxx 切换）；
+             管理员需要直接改的时候用 ?edit=1 打开 -->
+        <label id="streamNameBox" style="display:none;margin-left:8px;">
+            流名称 <input id="streamInput" value="livestream"
+                style="width:110px;background:#1c1c1c;border:1px solid #4a4a4a;color:#ddd;padding:3px 8px;border-radius:3px;font-family:inherit;">
+        </label>
+        <span class="url" id="urlText"></span>
+    </div>
+</div>
+
+<script src="/players/flv.min.js"></script>
+<script>
+(function () {
+    var video   = document.getElementById('player');
+    var overlay = document.getElementById('overlay');
+    var statusEl = document.getElementById('statusText');
+    var liveDot = document.getElementById('liveDot');
+
+    // 从 URL 读取参数：?stream=livestream[&autostart=true]
+    var params = new URLSearchParams(location.search);
+    var streamName = params.get('stream') || 'livestream';
+    streamName = streamName.replace(/\.flv$/i, '');
+    document.getElementById('streamInput').value = streamName;
+
+    // 默认自动开始：观众要做的事只有"打开链接"。
+    // 只有显式写 ?autostart=false 才需要手动点。
+    var autostart = (params.get('autostart') || 'true').toLowerCase() !== 'false';
+
+    // 流名称输入框默认隐藏；?edit=1 时才显示（管理员用）
+    if (params.get('edit') === '1') {
+        var nameBox = document.getElementById('streamNameBox');
+        if (nameBox) nameBox.style.display = '';
+    }
+    // 地址与端口一律用 location.* 现取（见 streamUrl），所以这里不保存 host/port
+
+    var player = null;
+    var timer = null;
+
+    // ---- 自动重连状态 ----
+    // 观众（老师）提前打开链接、或网络抖动、或服务器重启时，
+    // 播放器应当自己恢复，而不是要求用户点按钮。
+    var reconnectTimer = null;
+    var reconnectAttempts = 0;
+    var manualStop = false;
+    var RECONNECT_DELAYS = [2000, 3000, 5000, 8000, 12000, 20000];  // 毫秒，超出后固定用最后一个
+
+    function setStatus(text) { statusEl.textContent = text; }
+
+    // 画面中央的显眼提示，2 秒后淡出
+    var toastEl = document.getElementById('toast');
+    var toastTimer = null;
+    function toast(text, kind) {
+        toastEl.textContent = text;
+        toastEl.className = 'toast show' + (kind ? ' ' + kind : '');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toastEl.className = 'toast'; }, 2000);
+    }
+
+    // ---- 声音 ----
+    // 浏览器的自动播放策略要求"必须静音才允许自动播放"，
+    // 所以页面一开始必然是静的。但观众不该去眯着眼找浏览器那个小喇叭：
+    // 第一次点击（或触摸、按键）任何地方就自动开声音。
+    var soundHint = document.getElementById('soundHint');
+    var soundOn = false;
+
+    function hideSoundHint() { if (soundHint) soundHint.classList.add('hidden'); }
+    function showSoundHint() { if (soundHint && !soundOn) soundHint.classList.remove('hidden'); }
+
+    function enableSound() {
+        if (soundOn) return;
+        soundOn = true;
+        try { video.muted = false; } catch (e) {}
+        try { video.volume = 1; } catch (e) {}
+        hideSoundHint();
+        // 个别浏览器取消静音后会暂停，这里补一次 play
+        var p = video.play();
+        if (p && p.catch) { p.catch(function () {}); }
+    }
+
+    ['click', 'touchstart', 'keydown'].forEach(function (evt) {
+        document.addEventListener(evt, enableSound, { once: true });
+    });
+    if (soundHint) {
+        soundHint.addEventListener('click', function (e) {
+            e.stopPropagation();
+            enableSound();
+        });
+    }
+    // 观众自己用播放器上的喇叭按钮取消静音时，也把提示收起来
+    video.addEventListener('volumechange', function () {
+        if (!video.muted) { soundOn = true; hideSoundHint(); }
+    });
+
+    // ---- 海报层控制 ----
+    var posterEl = document.getElementById('poster');
+    var posterImg = document.getElementById('posterImg');
+    var posterHintEl = document.getElementById('posterHint');
+    var posterCache = {};        // 缓存探测结果，避免每次重复请求
+    var POSTER_CUSTOM_PATH = '/players/poster.jpg';           // 用户上传的封面
+    var POSTER_DEFAULT_PATH = '/players/poster-default.jpg';  // 用户自己设计的默认占位图
+    var posterFallbackDone = false;   // 自定义封面加载失败后是否已回落，防止死循环
+
+    function showPoster(hint) {
+        if (hint) posterHintEl.textContent = hint;
+        posterEl.classList.remove('hidden');
+        overlay.classList.add('hidden');   // 海报在场时不再显示文字层，避免叠字
+        hideSoundHint();                   // 没画面时不必提示声音
+    }
+    function hidePoster() {
+        posterEl.classList.add('hidden');
+    }
+
+    // 选择要显示的封面：优先上传的 poster.jpg，没有则用默认占位图。
+    //
+    // 注意三点（都是踩过的坑）：
+    //   1. HEAD 请求要带 cache:'no-store' + 时间戳，否则浏览器会拿缓存里的旧结论
+    //      （服务器上 poster.jpg 早已删除，但缓存的 200 会让探测误判成"有自定义封面"）；
+    //   2. **赋给 img.src 的地址也要带时间戳** —— 只清 HEAD 的缓存不够，
+    //      图片本身会被浏览器缓存，导致"换了封面但画面没变"；
+    //   3. 两个地址（自定义 / 默认）都要带时间戳，不能只给其中一个加。
+    function posterUrl(path) {
+        return path + '?_=' + Date.now();
+    }
+
+    // 自定义封面加载失败时立刻回落默认封面（只回落一次，避免死循环）
+    posterImg.addEventListener('error', function () {
+        if (posterFallbackDone) return;
+        posterFallbackDone = true;
+        posterCache.custom = false;          // 记住这次探测结论，别再反复试 poster.jpg
+        posterImg.src = posterUrl(POSTER_DEFAULT_PATH);
+    });
+
+    function setPosterImage() {
+        if (posterCache.custom !== undefined) {
+            posterImg.src = posterUrl(posterCache.custom ? POSTER_CUSTOM_PATH : POSTER_DEFAULT_PATH);
+            return;
+        }
+        // 探测时也带上时间戳，双保险（no-store 已足够，但旧浏览器/代理可能忽略）
+        fetch(posterUrl(POSTER_CUSTOM_PATH), { method: 'HEAD', cache: 'no-store' })
+            .then(function (r) {
+                posterCache.custom = (r.ok === true);
+                posterFallbackDone = false;
+                posterImg.src = posterUrl(r.ok === true ? POSTER_CUSTOM_PATH : POSTER_DEFAULT_PATH);
+            })
+            .catch(function () {
+                posterCache.custom = false;
+                posterFallbackDone = false;
+                posterImg.src = posterUrl(POSTER_DEFAULT_PATH);
+            });
+    }
+
+    // 让面板上传封面后能立即生效：带时间戳强制刷新
+    function refreshPosterImage() {
+        posterCache = {};
+        posterFallbackDone = false;
+        setPosterImage();
+        setTimeout(function () {
+            if (posterImg.src.indexOf('poster.jpg') >= 0 && posterImg.src.indexOf('poster-default.jpg') < 0) {
+                posterImg.src = posterUrl(POSTER_CUSTOM_PATH);
+            } else {
+                posterImg.src = posterUrl(POSTER_DEFAULT_PATH);
+            }
+        }, 300);
+    }
+    window.refreshPosterImage = refreshPosterImage;
+
+    // 探测有没有人在推流 + 取回码率。
+    // 注意：不能直接对 /live/<name>.flv 发 HEAD —— 流不存在时 SRS 会挂住连接，
+    // 所以走 nginx 的 /streamstatus 轻量接口（免密，只返回是否在播和码率）。
+    function probeStream(name, cb) {
+        fetch('/streamstatus?stream=' + encodeURIComponent(name) + '&_=' + Date.now(),
+              { cache: 'no-store' })
+            .then(function (r) { return r.json(); })
+            .then(function (j) { cb(!!j.live, j); })
+            .catch(function () { cb(false, null); });
+    }
+
+    // ---- 速率显示 ----
+    // 为什么不用 flv.js 的 statistics_info.speed：
+    //   低延迟配置（enableStashBuffer:false）下该字段明显偏小，实测始终显示 0.1 MB/s。
+    // 改成轮询 /streamstatus，读 SRS 的 30 秒窗口码率（实测与 OBS 设定吻合）。
+    var rateTimer = null;
+    var lastKbps = 0;
+
+    function startRatePolling(name) {
+        stopRatePolling();
+        var tick = function () {
+            probeStream(name, function (live, info) {
+                if (!live) return;
+                var kbps = info && typeof info.kbps === 'number' ? info.kbps : 0;
+                lastKbps = kbps;
+                // 用 30 秒窗口值会先虚高再收敛，前 45 秒按面板的同样策略提示"稳定中"
+                if (kbps > 0) {
+                    setStatus('已连接 · ' + formatKbps(kbps));
+                }
+            });
+        };
+        tick();
+        rateTimer = setInterval(tick, 3000);
+    }
+
+    function stopRatePolling() {
+        if (rateTimer) { clearInterval(rateTimer); rateTimer = null; }
+    }
+
+    function formatKbps(kbps) {
+        if (!kbps || kbps < 1) return '0 Kbps';
+        if (kbps >= 1000) return (kbps / 1000).toFixed(2) + ' Mbps';
+        return Math.round(kbps) + ' Kbps';
+    }
+
+    function showOverlay(html) {
+        overlay.innerHTML = html;
+        overlay.classList.remove('hidden');
+    }
+    function hideOverlay() { overlay.classList.add('hidden'); }
+
+    function streamUrl(name) {
+        return location.protocol + '//' + location.host + '/live/' + name + '.flv';
+    }
+
+    function updateUrlText(name) {
+        document.getElementById('urlText').textContent = streamUrl(name);
+    }
+
+    function destroyPlayer() {
+        if (player) {
+            try { player.destroy(); } catch (e) {}
+            player = null;
+        }
+        if (timer) { clearInterval(timer); timer = null; }
+        stopRatePolling();
+        liveDot.classList.remove('live');
+    }
+
+    function clearReconnect() {
+        if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+    }
+
+    // 连接失败 / 断开后安排重连
+    function scheduleReconnect(name) {
+        clearReconnect();
+        if (manualStop) return;
+
+        destroyPlayer();                 // 停掉旧的播放器，避免残留请求
+        setPosterImage();
+        var delay = RECONNECT_DELAYS[Math.min(reconnectAttempts, RECONNECT_DELAYS.length - 1)];
+        reconnectAttempts++;
+
+        var seconds = Math.round(delay / 1000);
+        // 第一次失败通常是"还没开播"：显示封面图，措辞要柔和
+        if (reconnectAttempts === 1) {
+            setStatus('等待直播开始…');
+            showPoster('直播尚未开始，画面开启后将自动播放');
+        } else {
+            setStatus('连接中断，重连中…');
+            showPoster('连接中断，正在重连（第 ' + reconnectAttempts + ' 次）…');
+            if (reconnectAttempts === 2) toast('连接中断，正在重连…', 'error');
+        }
+
+        reconnectTimer = setTimeout(function () {
+            if (manualStop) return;
+            waitForStream(name);
+        }, delay);
+    }
+
+    // 轮询等待推流开始：有流才去连接，没流就继续显示封面
+    function waitForStream(name) {
+        clearReconnect();
+        if (manualStop) return;
+
+        probeStream(name, function (hasStream) {
+            if (manualStop) return;
+            if (hasStream) {
+                setStatus('检测到直播，正在连接…');
+                connect(name, reconnectAttempts > 0);
+            } else {
+                scheduleReconnect(name);
+            }
+        });
+    }
+
+    function start() {
+        var name = document.getElementById('streamInput').value.trim() || 'livestream';
+        manualStop = false;
+        reconnectAttempts = 0;
+        clearReconnect();
+        destroyPlayer();
+        updateUrlText(name);
+
+        if (typeof flvjs === 'undefined' || !flvjs.isSupported()) {
+            showOverlay('<div style="color:#e07a5f">当前浏览器不支持 FLV 播放<br>请使用 Chrome / Edge / Firefox 新版本</div>');
+            setStatus('不支持');
+            toast('浏览器不支持播放', 'error');
+            return;
+        }
+
+        // 先探测有没有流：没有就先显示封面，有就直接连
+        setPosterImage();
+        showPoster('正在检测直播状态…');
+        setStatus('检测中…');
+
+        probeStream(name, function (hasStream) {
+            if (hasStream) {
+                connect(name, false);
+            } else {
+                reconnectAttempts = 0;
+                scheduleReconnect(name);
+            }
+        });
+    }
+
+    function connect(name, isRetry) {
+        clearReconnect();
+        destroyPlayer();
+
+        if (isRetry) {
+            showOverlay('<div>正在重新连接…</div>');
+        } else {
+            showOverlay('<div>正在连接直播流…<br><span style="font-size:12px;color:#666">' + name + '</span></div>');
+            setStatus('连接中…');
+            toast('正在连接「' + name + '」…', 'info');
+        }
+
+        hidePoster();
+        showOverlay('<div>正在连接直播流…<br><span style="font-size:12px;color:#666">' + name + '</span></div>');
+
+        var url = streamUrl(name);
+        player = flvjs.createPlayer(
+            { type: 'flv', url: url, isLive: true, hasAudio: true, hasVideo: true },
+            { enableStashBuffer: false, stashInitialSize: 128, autoCleanupSourceBuffer: true,
+              lazyLoad: false, fixAudioTimestampGap: false }
+        );
+
+        player.on(flvjs.Events.ERROR, function (type, detail) {
+            console.error('播放错误', type, detail);
+            liveDot.classList.remove('live');
+            scheduleReconnect(name);
+        });
+
+        player.on(flvjs.Events.STATISTICS_INFO, function (info) {
+            // 这里不再用 info.speed 显示速率（低延迟配置下不准），
+            // 只把它当作"确实有数据在流动"的信号，用来判定连接成功。
+            if (reconnectAttempts > 0) {
+                reconnectAttempts = 0;
+                toast('已重新连接');
+            }
+            if (lastKbps > 0) {
+                setStatus('已连接 · ' + formatKbps(lastKbps));
+            } else {
+                setStatus('已连接');
+            }
+        });
+
+        player.attachMediaElement(video);
+        player.load();
+        var p = player.play();
+        if (p && p.catch) {
+            p.catch(function () {
+                // 浏览器自动播放策略：静音已设置，通常不会走到这里
+                setStatus('已连接（请点击播放）');
+            });
+        }
+
+        hideOverlay();
+        liveDot.classList.add('live');
+        setStatus('已连接');
+        showSoundHint();          // 有画面了才提示"点击开启声音"
+        if (!isRetry) toast('已连接 ' + name);
+
+        // 开始轮询真实码率（来自 SRS，比 flv.js 的 speed 可靠）
+        startRatePolling(name);
+    }
+
+    document.getElementById('loadBtn').addEventListener('click', start);
+
+    document.getElementById('fsBtn').addEventListener('click', function () {
+        var box = document.querySelector('.player-box');
+        if (!document.fullscreenElement) {
+            (box.requestFullscreen || box.webkitRequestFullscreen).call(box);
+            toast('已进入全屏', 'info');
+        } else {
+            document.exitFullscreen();
+            toast('已退出全屏', 'info');
+        }
+    });
+
+    document.getElementById('streamInput').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') start();
+    });
+
+    // 页面隐藏时不重连，避免后台标签页反复请求；回到前台立刻重试
+    document.addEventListener('visibilitychange', function () {
+        if (document.hidden) return;
+        // 回到前台时丢弃封面的旧探测结论：
+        // 页面可能已开了很久，期间封面被上传/删除过，缓存的结论会显示错图。
+        if (posterCache.custom !== undefined) {
+            posterCache = {};
+            posterFallbackDone = false;
+            setPosterImage();
+        }
+        if (!manualStop && reconnectTimer) {
+            clearReconnect();
+            waitForStream(document.getElementById('streamInput').value.trim() || 'livestream');
+        }
+    });
+
+    updateUrlText(streamName);
+
+    // 初始就显示封面（而不是浏览器的黑色空播放器），避免"没开播时看着像坏了"
+    setPosterImage();
+    showPoster('正在检测直播状态…');
+    setStatus('检测中…');
+
+    if (autostart) {
+        start();
+    } else {
+        setStatus('待机');
+    }
+})();</script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+NOTICE
+======
+
+This project is an independent derivative work built on top of open-source
+software. It is not affiliated with, endorsed by, or sponsored by OSSRS or
+the other projects listed below.
+
+-------------------------------------------------------------------------------
+1. SRS (Simple Realtime Server) — core streaming server
+-------------------------------------------------------------------------------
+Project : SRS (Simple Realtime Server)
+Author  : initiated and led by Mr. Yang Chengli (Winlin)
+License : MIT
+Repo    : https://github.com/ossrs/srs
+Site    : https://ossrs.io
+
+This project uses SRS as its streaming engine (RTMP ingest, HTTP-FLV/HLS
+delivery, edge cluster with on-demand origin pull, HTTP API and callbacks).
+The SRS core has NOT been modified by this project. The full MIT license
+text of SRS is reproduced in THIRD-PARTY-LICENSES/SRS-LICENSE.txt.
+
+We express our sincere gratitude to Mr. Yang Chengli and all contributors,
+testers and users of the SRS community.
+
+-------------------------------------------------------------------------------
+2. Other open-source components used at runtime
+-------------------------------------------------------------------------------
+- flv.js  — browser FLV player — https://github.com/bilibili/flv.js
+- nginx   — HTTP entry / reverse proxy — https://nginx.org
+- Flask   — web backend framework — https://github.com/pallets/flask
+- Docker  — container runtime — https://www.docker.com
+- Python  — runtime language — https://www.python.org
+- Ubuntu  — operating system — https://ubuntu.com
+
+Each component is distributed under its own license. Please refer to the
+LICENSE file in the corresponding upstream repository for the exact terms.
+
+-------------------------------------------------------------------------------
+3. License of this project
+-------------------------------------------------------------------------------
+This project is released under the MIT License (see LICENSE).
+When redistributing this project, please keep this NOTICE file and the
+third-party license texts in THIRD-PARTY-LICENSES/.

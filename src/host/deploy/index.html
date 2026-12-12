@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>直播系统</title>
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+        font-family: 'Ubuntu', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+        background: #2c2c2c;
+        color: #f5f5f5;
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+    .container {
+        background: #3c3c3c;
+        padding: 48px 64px 18px;
+        border-radius: 8px;
+        text-align: center;
+        border-top: 4px solid #E95420;
+        min-width: 340px;
+    }
+    h1 { font-size: 24px; font-weight: 400; margin-bottom: 8px; color: #fff; }
+    .subtitle { font-size: 13px; color: #888; margin-bottom: 34px; letter-spacing: 1px; }
+    .btn {
+        display: block; padding: 14px 48px; border-radius: 4px;
+        text-decoration: none; font-size: 16px;
+        background: #E95420; color: #fff; border: none;
+        transition: background 0.15s; min-width: 260px; font-weight: 400;
+    }
+    .btn:hover { background: #c7431a; }
+    /* 次要按钮：和主按钮同尺寸同位置，只用颜色区分主次 */
+    .btn.secondary { background: #504f4f; color: #f5f5f5; }
+    .btn.secondary:hover { background: #5c5c5c; }
+    .btn-stack { display: flex; flex-direction: column; gap: 12px; }
+    /* 次要入口：小字、低对比度、放在右下角，不抢眼 */
+    .minor {
+        margin-top: 36px;
+        text-align: right;
+        font-size: 12px;
+        line-height: 2;
+    }
+    .minor a { color: #6b6b6b; text-decoration: none; }
+    .minor a:hover { color: #b0b0b0; text-decoration: underline; }
+</style>
+</head>
+<body>
+    <div class="container">
+        <h1>直播系统</h1>
+        <div class="subtitle">LIVE STREAMING</div>
+        <div class="btn-stack" id="btnStack">
+            <a id="watchBtn" href="/players/index.html?autostart=true" class="btn">观看直播</a>
+            <a id="nativeBtn" href="/players/srs_player.html" class="btn secondary" style="display:none">观看直播（SRS 原生播放器）</a>
+        </div>
+        <div class="minor">
+            <div><a href="/console.html">控制台</a></div>
+        </div>
+    </div>
+    <script>
+    (function () {
+        // 地址在页面打开时现拼，取自浏览器地址栏。
+        // 所以换了服务器 IP 或端口，本页自动就是对的，不需要重新部署。
+        var origin = location.origin;
+        var name = 'livestream';
+        var port = location.port || '80';
+        var schema = location.protocol.replace(':', '');
+
+        var stack = document.getElementById('btnStack');
+        var n = document.getElementById('nativeBtn');
+
+        // api 用当前网页端口（nginx 会把 /api/ 转给 SRS），
+        // 不能填 1985 —— 那个端口只监听本机，局域网上的浏览器够不到。
+        if (n) n.href = origin + '/players/srs_player.html?autostart=true&stream=' + name + '.flv' +
+            '&server=' + location.hostname + '&port=' + port + '&api=' + port + '&schema=' + schema;
+
+        function playerLink(nm) {
+            return origin + '/players/index.html?autostart=true&stream=' + encodeURIComponent(nm);
+        }
+
+        // 2026-10-21：多路流。频道清单从 /channels 取（只给流名，不给密钥）。
+        // 只有一个频道时，按钮文字还是「观看直播」，跟以前一模一样。
+        function paint(chans) {
+            if (!chans || !chans.length) chans = [{ name: 'livestream' }];
+            var html = chans.map(function (c) {
+                var label = (chans.length === 1) ? '观看直播' : ('观看 · ' + c.name);
+                return '<a class="btn" href="' + playerLink(c.name) + '">' + label + '</a>';
+            }).join('');
+            if (!stack) return;
+            stack.innerHTML = html;
+            if (n) stack.appendChild(n);
+        }
+
+        fetch('/channels?_=' + Date.now(), { cache: 'no-store' })
+            .then(function (r) { return r.json(); })
+            .then(function (j) { paint(j.channels); })
+            .catch(function () { paint(null); });
+
+        // SRS 原生播放器入口默认隐藏，后台打开开关后才出现。
+        // 标记文件放在免密的 /players/ 下，所以这里不登录也能查。
+        fetch('/players/native-player.on?_=' + Date.now(), { method: 'HEAD', cache: 'no-store' })
+            .then(function (r) {
+                if (r.ok && n) n.style.display = 'block';
+            })
+            .catch(function () {});
+    })();
+    </script>
+</body>
+</html>

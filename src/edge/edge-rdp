@@ -1,0 +1,81 @@
+#!/bin/bash
+# ============================================================================
+#  从机：打开远程桌面（RDP）+ 关掉息屏/锁屏
+#
+#  和主机同一套做法（gnome-remote-desktop / grdctl），两条关键经验都写在这里：
+#    * 私钥必须是**传统 RSA 格式**（openssl genrsa -traditional），
+#      PKCS#8 会被 FreeRDP 判为无效 → 端口死活不监听
+#    * 生成后必须 grdctl rdp set-tls-cert / set-tls-key 把路径告诉它
+#
+#  用法： sudo edge-rdp [密码]
+#        不给密码就随机生成一个并打印出来
+# ============================================================================
+set -u
+
+U="${SUDO_USER:-$(id -un 1000 2>/dev/null)}"
+[ "$U" = "root" ] && U="$(awk -F: '$3>=1000 && $3<65534 {print $1; exit}' /etc/passwd)"
+die() { echo "  出错：$*" >&2; exit 1; }
+[ "$(id -u)" = "0" ] || die "要用 sudo 跑"
+command -v grdctl >/dev/null || die "这台机器没有 grdctl（没装图形桌面？），远程桌面跳过"
+
+UID_N="$(id -u "$U")"
+ENV="env XDG_RUNTIME_DIR=/run/user/$UID_N DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$UID_N/bus"
+as_u() { runuser -u "$U" -- $ENV "$@"; }
+D="/home/$U/.local/share/gnome-remote-desktop"
+
+# ⚠️ 注意：下面的循环用了 `set --`（会覆盖位置参数 $1），所以密码必须在循环**之前**取好。
+WANT_PASS="${1:-}"
+
+echo "=== 1) 证书 ==="
+need=1
+[ -f "$D/rdp-tls.key" ] && head -c 64 "$D/rdp-tls.key" | grep -q 'BEGIN RSA PRIVATE KEY' && need=0
+if [ "$need" = "1" ]; then
+  install -d -o "$U" -g "$U" -m 700 "$D"
+  rm -f "$D/rdp-tls.key" "$D/rdp-tls.crt"
+  openssl genrsa -traditional -out "$D/rdp-tls.key" 2048 >/dev/null 2>&1 || die "生成私钥失败"
+  openssl req -x509 -new -key "$D/rdp-tls.key" -days 3650 -out "$D/rdp-tls.crt" -subj "/CN=$U" >/dev/null 2>&1 || die "生成证书失败"
+  chown "$U:$U" "$D/rdp-tls.key" "$D/rdp-tls.crt"; chmod 600 "$D/rdp-tls.key"; chmod 644 "$D/rdp-tls.crt"
+  echo "  生成了传统 RSA 格式的自签名证书"
+else
+  echo "  已有格式正确的证书"
+fi
+as_u grdctl rdp set-tls-cert "$D/rdp-tls.crt" >/dev/null 2>&1
+as_u grdctl rdp set-tls-key  "$D/rdp-tls.key"  >/dev/null 2>&1
+echo "  已把证书路径告诉远程桌面服务"
+
+echo "=== 2) 关掉息屏与锁屏（远程会话能起来的前提）==="
+for kv in "org.gnome.desktop.session idle-delay 0" \
+          "org.gnome.desktop.screensaver lock-enabled false" \
+          "org.gnome.desktop.screensaver idle-activation-enabled false"; do
+  set -- $kv
+  if as_u gsettings set "$1" "$2" "$3" 2>/dev/null; then echo "  $2 = $3"; else echo "  $2 设置失败（桌面没登录？）"; fi
+done
+loginctl unlock-sessions 2>/dev/null || true
+
+echo "=== 3) 账号密码 ==="
+PASS="$WANT_PASS"
+if [ -z "$PASS" ]; then
+  PASS="$(LC_ALL=C tr -dc 'a-zA-Z2-9' < /dev/urandom | tr -d 'loLO01' | head -c 12)"
+fi
+as_u grdctl rdp set-credentials "$U" "$PASS" >/dev/null 2>&1 || die "设置账号密码失败"
+as_u grdctl rdp enable >/dev/null 2>&1 || die "打开远程桌面失败"
+
+echo "=== 4) 重启服务并确认 3389 在听 ==="
+as_u systemctl --user restart gnome-remote-desktop.service >/dev/null 2>&1
+listening=0
+for i in $(seq 1 10); do
+  sleep 1
+  if ss -lnt | grep -q ':3389'; then listening=1; break; fi
+done
+
+IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
+echo
+if [ "$listening" = "1" ]; then
+  echo "  远程桌面已就绪：Windows 上 mstsc 连 $IP:3389"
+  echo "  账号 $U    密码 $PASS"
+  echo "  （首次提示证书不受信任，选"是"即可）"
+else
+  echo "  远程桌面打开了，但 3389 还没在听。查日志："
+  echo "    runuser -u $U -- $ENV journalctl --user -u gnome-remote-desktop -n 30 --no-pager"
+  exit 1
+fi

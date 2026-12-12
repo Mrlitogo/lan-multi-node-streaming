@@ -1,0 +1,1082 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""直播系统 —— 本机交互式配置工具
+
+这是给非程序员用的"一问一答"式工具，装在服务器本机上，以 root 运行：
+    安装到：/usr/local/bin/liveconfig
+    用法：  sudo liveconfig
+
+菜单里每做一件事，都会告诉你"怎么验证"，不需要记命令。
+
+密码相关的一切都交给 /opt/live/passwd_util.py 处理（PBKDF2 加盐哈希），
+本文件绝不自己实现哈希算法，也不保存明文密码。
+
+不修改任何其它文件、不重启任何服务。
+"""
+
+import os
+import re
+import socket
+import subprocess
+import sys
+import tarfile
+import time
+
+# ============================================================ 常量
+# 密码模块可能被放在几个位置，按顺序找一个能用的。
+# 本文件与 passwd_util.py 通常都在 /opt/live/ 下。
+PASSWD_CANDIDATES = (
+    "/opt/live/passwd_util.py",
+    "/opt/live/passwd_util",
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "passwd_util.py"),
+)
+
+SECRET_FILE = "/opt/live/secret.txt"
+DEFAULT_SECRET = "changeme"
+WATCH_PORT = __WATCH_PORT__   # 由部署脚本替换，不写死
+MIN_PASSWORD_LEN = 6
+MIN_SECRET_LEN = 3
+
+# ---- 改端口 / 改地址 / 备份恢复 用到的路径 ----
+LIVE_DIR = "/opt/live"
+SYSTEM_CONF = os.path.join(LIVE_DIR, "system.conf")
+APPLY_FILE = os.path.join(LIVE_DIR, "apply.py")
+TEMPLATE_DIR = os.path.join(LIVE_DIR, "templates")
+BACKUP_DIR = os.path.join(LIVE_DIR, "backups")
+# 备份"越滚越大"也得有界限：只留最新的几份（用户明确要求过这一点）
+BACKUP_KEEP = 5
+
+# 打包时要跳过的顶层目录：venv 是能用命令重建的，备份目录本身不能套进备份里，
+# __pycache__ 是缓存，backup-* 是以前手工留的旧副本（套进去会越滚越大）。
+# records 是录制文件（2026-10-10 新增）—— 动辄几个 GB，绝不能塞进备份，
+# 否则备份会从 3MB 涨到几十 GB 还把磁盘撑爆。
+BACKUP_SKIP_TOP = ("venv", "backups", "__pycache__", "records")
+BACKUP_SKIP_ANY = ("venv", "backups", "__pycache__")
+
+# 可以改的端口：变量名、给人看的名字、一句话说明
+PORT_ITEMS = (
+    ("WATCH_PORT", "网页端口", "对外唯一入口，浏览器地址里那个数字（最常需要改的就是这个）"),
+    ("RTMP_PORT", "推流端口", "OBS 推流用的 RTMP 端口"),
+    ("API_PORT", "SRS API 端口", "只在本机，不对外；控制台读数据靠它"),
+    ("SRS_WEB_PORT", "SRS 网页端口", "只在本机，不对外"),
+    ("AUTH_PORT", "鉴权服务端口", "只在本机，不对外；推流密钥校验靠它"),
+)
+
+IP_VAR = "SERVER_IP"
+
+PROG = "liveconfig"
+
+# ============================================================ 颜色
+# 参考 safe-reboot.sh：输出不是终端时自动关掉颜色，避免日志里出现乱码转义符
+RED = "\033[31m"
+GRN = "\033[32m"
+YEL = "\033[33m"
+BLD = "\033[1m"
+RST = "\033[0m"
+if not sys.stdout.isatty():
+    RED = GRN = YEL = BLD = RST = ""
+
+LINE = "=" * 52
+
+
+# ============================================================ 小工具
+def say(msg=""):
+    print(msg)
+
+
+def ok(msg):
+    print("%s%s%s" % (GRN, msg, RST))
+
+
+def warn(msg):
+    print("%s%s%s" % (YEL, msg, RST))
+
+
+def bad(msg):
+    print("%s%s%s" % (RED, msg, RST))
+
+
+def head(title):
+    print()
+    print("%s%s%s" % (BLD, LINE, RST))
+    print("%s  %s%s" % (BLD, title, RST))
+    print("%s%s%s" % (BLD, LINE, RST))
+
+
+def pause():
+    """做完一件事停一下，让用户看完再回菜单。"""
+    try:
+        input("\n按回车键返回主菜单...")
+    except (EOFError, KeyboardInterrupt):
+        say("")
+
+
+def ask(prompt):
+    """读一行输入。用户按 Ctrl+C 时返回 None，由调用方决定怎么处理。"""
+    try:
+        return input(prompt)
+    except (EOFError, KeyboardInterrupt):
+        return None
+
+
+def verify_block(rows):
+    """统一的"怎么验证"小节。"""
+    print()
+    print("%s怎么验证：%s" % (BLD, RST))
+    for r in rows:
+        print("  - %s" % r)
+
+
+def load_passwd_util():
+    """把 /opt/live/passwd_util.py 当模块导入。
+
+    不能用 importlib.import_module("passwd_util")：脚本是以 root 运行的，
+    当前目录不一定在模块搜索路径里，直接按文件路径加载最稳。
+    """
+    import importlib.util
+
+    tried = []
+    for path in PASSWD_CANDIDATES:
+        if not os.path.isfile(path):
+            tried.append("%s（文件不存在）" % path)
+            continue
+        spec = importlib.util.spec_from_file_location("passwd_util", path)
+        if spec is None or spec.loader is None:
+            # 没有 .py 后缀时上面会返回 None，这里显式指定加载器兜底
+            try:
+                from importlib.machinery import SourceFileLoader
+                loader = SourceFileLoader("passwd_util", path)
+                spec = importlib.util.spec_from_loader("passwd_util", loader)
+            except Exception:
+                spec = None
+        if spec is None or spec.loader is None:
+            tried.append("%s（无法加载）" % path)
+            continue
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod, path, tried
+    return None, None, tried
+
+
+# ============================================================ 参数 / 重新生成
+def load_apply_module():
+    """把 /opt/live/apply.py 当模块导入。
+
+    为什么要复用它：解析 system.conf、生成 system.conf、写文件这几件事
+    必须和"真正重新生成配置"的那个程序**用同一份代码**，
+    否则两边格式一旦走样，就会出现"看起来改好了、其实没生效"。
+    """
+    import importlib.util
+
+    if not os.path.isfile(APPLY_FILE):
+        return None
+    try:
+        from importlib.machinery import SourceFileLoader
+        loader = SourceFileLoader("live_apply", APPLY_FILE)
+        spec = importlib.util.spec_from_loader("live_apply", loader)
+        mod = importlib.util.module_from_spec(spec)
+        loader.exec_module(mod)
+        return mod
+    except Exception:
+        return None
+
+
+def read_params(apply_mod):
+    """读当前参数。读不到返回 (None, None)。"""
+    try:
+        return apply_mod.load_system_conf(LIVE_DIR)
+    except Exception:
+        return None, None
+
+
+def refresh_watch_port(apply_mod):
+    """让菜单里显示的端口与 system.conf 一致（本机改过端口后也能显示对）。"""
+    global WATCH_PORT
+    variables, _ = read_params(apply_mod)
+    if not variables:
+        return
+    try:
+        WATCH_PORT = int(variables.get("WATCH_PORT", WATCH_PORT))
+    except Exception:
+        pass
+
+
+def tools_missing(apply_mod):
+    """部署时没带上改配置所需的文件？说清楚怎么办，然后什么都不做。"""
+    if apply_mod is None:
+        return "找不到 %s" % APPLY_FILE
+    if not os.path.isdir(TEMPLATE_DIR):
+        return "找不到模板目录 %s" % TEMPLATE_DIR
+    variables, files = read_params(apply_mod)
+    if not variables or not files:
+        return "读不出 %s 里的参数" % SYSTEM_CONF
+    return ""
+
+
+def _run_apply(apply_mod, sets, restart=True, restart_all=False):
+    """调用 apply.py 重新生成配置。返回是否成功。"""
+    cmd = [sys.executable, APPLY_FILE, "--write"]
+    if restart_all:
+        cmd.append("--restart-all")
+    elif restart:
+        cmd.append("--restart")
+    for item in sets:
+        cmd += ["--set", item]
+
+    say("  正在按新参数重新生成配置文件...")
+    try:
+        p = subprocess.run(cmd, stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, timeout=900)
+    except Exception as e:
+        bad("  执行失败：%s" % e)
+        return False
+
+    for line in p.stdout.decode("utf-8", "replace").strip().splitlines():
+        say("    " + line)
+
+    if p.returncode != 0:
+        bad("  这次没有改成，上面已写明原因。")
+        return False
+    ok("  配置文件已重新生成。")
+    return True
+
+
+def _auto_backup(tag="auto"):
+    """动手改配置之前先备份一份。备份失败就不许改（没有退路不动配置）。"""
+    try:
+        path, size = make_backup(tag)
+    except Exception as e:
+        bad("  自动备份失败：%s" % e)
+        warn("  为了安全，这次改动已中止（没有备份就不动配置）。")
+        return False
+    ok("  改之前已自动备份：%s（%.1f MB）" % (path, size / 1048576.0))
+    for name in prune_backups():
+        say("  已删除较旧的备份：%s" % name)
+    return True
+
+
+# ============================================================ 端口占用探测
+def _port_in_use(port):
+    """看看这个端口是不是已经被这台机器上的程序占用了。"""
+    for cmd in (["ss", "-ltnu"], ["netstat", "-ltnu"]):
+        try:
+            p = subprocess.run(cmd, stdout=subprocess.PIPE,
+                               stderr=subprocess.DEVNULL, timeout=5)
+        except Exception:
+            continue
+        text = p.stdout.decode("utf-8", "replace")
+        if not text.strip():
+            continue
+        for line in text.splitlines():
+            if (":%d " % port) in line or line.rstrip().endswith(":%d" % port):
+                return True
+        return False
+    return False
+
+
+# ============================================================ 备份 / 恢复
+def _tar_filter(info):
+    parts = info.name.split("/")
+    if any(p in BACKUP_SKIP_ANY for p in parts):
+        return None
+    if parts and parts[0].startswith("backup-"):
+        return None
+    if parts and parts[-1].endswith(".apply-tmp"):
+        return None
+    return info
+
+
+def _chown_like_live(path, mode=None):
+    """把备份的属主/权限调整成"管这台机器的人能用"，但别人看不到。
+
+    备份里含推流密钥和网页密码的哈希，所以权限收紧（目录 700、文件 600）；
+    但属主要跟着 /opt/live 走（通常是 lces3），否则普通用户连列目录、拷到
+    U 盘都做不了，只能干瞪眼。
+    """
+    if mode is not None:
+        try:
+            os.chmod(path, mode)
+        except Exception:
+            pass
+    if not hasattr(os, "chown"):
+        return
+    try:
+        st = os.stat(LIVE_DIR)
+        os.chown(path, st.st_uid, st.st_gid)
+    except Exception:
+        pass
+
+
+def _unique_backup_path(stamp, tag):
+    """同一秒里连做两次备份时，文件名不能撞车（撞了会把上一份覆盖掉）。
+
+    名字里带一个两位序号，而且序号放在时间戳后面：
+    这样"按名字排序"就是"按时间排序"，删最旧的那几份时不会删错。
+    """
+    for seq in range(1, 100):
+        name = "live-%s-%02d%s.tar.gz" % (stamp, seq, ("-" + tag) if tag else "")
+        path = os.path.join(BACKUP_DIR, name)
+        if not os.path.exists(path):
+            return path
+    raise RuntimeError("同一秒里备份次数太多，请稍等一秒再试")
+
+
+def make_backup(tag=""):
+    """把 /opt/live 打包成一份备份。返回 (路径, 字节数)。"""
+    os.makedirs(BACKUP_DIR, exist_ok=True)
+    path = _unique_backup_path(time.strftime("%Y%m%d-%H%M%S"), tag)
+
+    with tarfile.open(path, "w:gz") as tar:
+        for entry in sorted(os.listdir(LIVE_DIR)):
+            if entry in BACKUP_SKIP_TOP or entry.startswith("backup-"):
+                continue
+            tar.add(os.path.join(LIVE_DIR, entry), arcname=entry,
+                    filter=_tar_filter)
+
+    _chown_like_live(BACKUP_DIR, 0o700)
+    _chown_like_live(path, 0o600)
+    return path, os.path.getsize(path)
+
+
+def list_backups():
+    """列出备份，最新的在前。返回 [(路径, 字节数, mtime)]。"""
+    if not os.path.isdir(BACKUP_DIR):
+        return []
+    items = []
+    for name in os.listdir(BACKUP_DIR):
+        if not name.endswith(".tar.gz"):
+            continue
+        path = os.path.join(BACKUP_DIR, name)
+        try:
+            st = os.stat(path)
+        except Exception:
+            continue
+        items.append((path, st.st_size, st.st_mtime))
+    # 先按时间；时间相同（同一秒做的）时按文件名 —— 文件名里的序号保证
+    # "名字大的更新"，所以这样排出来一定是最新的在最前面。
+    items.sort(key=lambda item: (item[2], os.path.basename(item[0])), reverse=True)
+    return items
+
+
+def prune_backups():
+    """只留最新的 BACKUP_KEEP 份，多出来的删掉。返回被删掉的文件名。"""
+    removed = []
+    for path, _, _ in list_backups()[BACKUP_KEEP:]:
+        try:
+            os.remove(path)
+            removed.append(os.path.basename(path))
+        except Exception:
+            pass
+    return removed
+
+
+def restore_backup(path):
+    """把一份备份解回 /opt/live。返回解出来的条目数。"""
+    root = os.path.abspath(LIVE_DIR)
+    with tarfile.open(path, "r:gz") as tar:
+        # 先检查每个条目都落在 /opt/live 里面，防止备份被换过之后写到别处
+        members = tar.getmembers()
+        for member in members:
+            target = os.path.abspath(os.path.join(root, member.name))
+            if target != root and not target.startswith(root + os.sep):
+                raise RuntimeError("备份里有指向外部的路径，已中止：%s" % member.name)
+        try:
+            tar.extractall(root, filter="fully_trusted")
+        except TypeError:
+            # 老版本 Python 没有 filter 参数
+            tar.extractall(root)
+        return len(members)
+
+
+# ============================================================ 本机地址探测
+def _ip_from_route_table():
+    """退回办法：读路由表，问内核"去外网走哪个网卡、用哪个本机地址"。"""
+    cmds = (
+        ["ip", "-4", "route", "get", "1.1.1.1"],
+        ["ip", "-4", "route", "show", "default"],
+    )
+    for cmd in cmds:
+        try:
+            p = subprocess.run(cmd, stdout=subprocess.PIPE,
+                               stderr=subprocess.DEVNULL, timeout=5)
+        except Exception:
+            continue
+        out = p.stdout.decode("utf-8", "replace")
+        tokens = out.split()
+        # "src 192.168.1.50" 里的地址最准，优先取它
+        for i, token in enumerate(tokens):
+            if token == "src" and i + 1 < len(tokens):
+                return tokens[i + 1]
+        # 没有 src 字段时，取第一个不像网关的 IPv4 地址
+        for token in tokens:
+            if token.count(".") == 3 and token[0].isdigit():
+                return token
+    return ""
+
+
+def detect_server_ip():
+    """查本机局域网地址。先"假连接"，失败再读路由表。"""
+    ip = ""
+    try:
+        sk = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        sk.settimeout(2)
+        try:
+            sk.connect(("1.1.1.1", 80))
+            ip = sk.getsockname()[0]
+        finally:
+            sk.close()
+    except Exception:
+        ip = ""
+    if not ip or ip.startswith("127."):
+        ip = _ip_from_route_table()
+    return ip or "（未探测到，请用 ip addr 自行查看）"
+
+
+# ============================================================ 推流密钥
+def read_secret():
+    """读当前推流密钥；没有文件时返回默认值，与 auth.py 行为一致。"""
+    try:
+        with open(SECRET_FILE, "r") as f:
+            s = f.read().strip()
+            if s:
+                return s
+    except Exception:
+        pass
+    return DEFAULT_SECRET
+
+
+def write_secret(secret):
+    """写入密钥文件，权限 644，原地写入（不换 inode）。
+
+    为什么原地写入而不是"写临时文件再改名"：
+        这个目录可能被挂载进 Docker 容器，改名换的是"另一个文件"，
+        容器里看到的可能还是旧的那个。原地写入最保险。
+    """
+    directory = os.path.dirname(SECRET_FILE)
+    if directory and not os.path.isdir(directory):
+        os.makedirs(directory, exist_ok=True)
+    try:
+        os.chmod(SECRET_FILE, 0o644)
+    except Exception:
+        pass
+    with open(SECRET_FILE, "w") as f:
+        f.write(secret + "\n")
+        f.flush()
+        os.fsync(f.fileno())
+    os.chmod(SECRET_FILE, 0o644)
+
+
+# ============================================================ 菜单 1：查看信息
+def show_info(pu, apply_mod=None):
+    head("当前信息")
+
+    ip = detect_server_ip()
+    secret = read_secret()
+    user = getattr(pu, "DEFAULT_USER", "admin")
+
+    print("  服务器局域网地址   %s" % ip)
+    print("  观看地址           http://%s:%d/" % (ip, WATCH_PORT))
+    print("  控制台             http://%s:%d/console.html" % (ip, WATCH_PORT))
+    print()
+    print("  推流地址           rtmp://%s/live/" % ip)
+    print("  串流密钥           livestream?secret=%s" % secret)
+    print()
+    print("  登录账号           %s" % user)
+    print("  登录密码           看不到（只保存加密后的结果，忘了就选 2 或 3 重设）")
+    print()
+
+    variables, _ = read_params(apply_mod) if apply_mod else (None, None)
+    if variables:
+        print("  各部分端口：")
+        for key, label, _note in PORT_ITEMS:
+            print("    %-12s %s" % (label, variables.get(key, "?")))
+        print("  要改端口请用菜单第 5 项（本机改完立刻生效）。")
+        print()
+
+    print("  把上面两行填进 OBS：")
+    print("     设置 -> 直播 -> 服务选「自定义」 -> 服务器填推流地址，串流密钥填串流密钥")
+    print()
+
+    try:
+        default_pw = bool(pu.is_default_password())
+    except Exception:
+        default_pw = False
+    if default_pw:
+        warn("  提醒：网页登录仍在使用默认密码，建议尽快用菜单第 2 项改掉。")
+        print()
+
+    verify_block([
+        "在浏览器打开「观看地址」，能看到页面就说明网页服务正常。",
+        "打开「控制台」并登录，能进去就说明账号密码可用。",
+        "在 OBS 里点「开始推流」，过几秒回到控制台能看见这一路直播，就说明推流地址和密钥都对。",
+    ])
+    pause()
+
+
+# ============================================================ 菜单 2：修改网页密码
+def change_password(pu):
+    head("修改网页登录密码")
+    say("  说明：改的是浏览器登录网页/控制台时用的密码，和服务器登录密码无关。")
+    say("        密码至少 %d 位，建议字母加数字。" % MIN_PASSWORD_LEN)
+    say()
+
+    p1 = ask("  请输入新密码：")
+    if p1 is None:
+        bad("  已取消（未做任何修改）。")
+        pause()
+        return
+    if len(p1) < MIN_PASSWORD_LEN:
+        bad("  密码太短：至少需要 %d 位，这次没有修改。" % MIN_PASSWORD_LEN)
+        pause()
+        return
+
+    p2 = ask("  请再输入一次确认：")
+    if p2 is None:
+        bad("  已取消（未做任何修改）。")
+        pause()
+        return
+    if p1 != p2:
+        bad("  两次输入不一致，这次没有修改，请重新来过。")
+        pause()
+        return
+
+    try:
+        pu.set_password(p1)
+    except Exception as e:
+        bad("  保存失败：%s" % e)
+        warn("  请确认本工具是以 root 运行的（用 sudo liveconfig）。")
+        pause()
+        return
+
+    print()
+    ok("  密码已修改成功。")
+    say("  不需要重启任何服务，立刻生效。")
+    say("  已经登录着的浏览器会被要求重新登录，这是正常的。")
+    verify_block([
+        "用同一个浏览器打开控制台 http://<本机地址>:%d/console.html ，应该会跳回登录页。" % WATCH_PORT,
+        "用新密码登录，能进去就说明改成功了。",
+        "顺手用旧密码试一次，应该登不进去。",
+    ])
+    pause()
+
+
+# ============================================================ 菜单 3：重置为默认密码
+def reset_password(pu):
+    head("重置网页登录密码为默认")
+    user = getattr(pu, "DEFAULT_USER", "admin")
+    dpass = getattr(pu, "DEFAULT_PASSWORD", "admin123")
+
+    warn("  请先看清后果：")
+    say("    1) 网页登录密码会被恢复成出厂设置：账号 %s ，密码 %s" % (user, dpass))
+    say("    2) 这是公开的默认密码，谁都能猜到，改完请尽快再改一个新密码。")
+    say("    3) 已经登录的浏览器需要重新登录。")
+    say("    4) 不会重启任何服务，正在进行的直播不受影响。")
+    print()
+
+    ans = ask("  确定要恢复成默认密码吗？输入 yes 继续，其它任何输入都取消：")
+    if ans is None:
+        bad("  已取消（未做任何修改）。")
+        pause()
+        return
+    if ans.strip().lower() != "yes":
+        say("  已取消（未做任何修改）。")
+        pause()
+        return
+
+    try:
+        pu.reset_password()
+    except Exception as e:
+        bad("  重置失败：%s" % e)
+        warn("  请确认本工具是以 root 运行的（用 sudo liveconfig）。")
+        pause()
+        return
+
+    print()
+    ok("  已恢复成默认密码。")
+    say("  不需要重启任何服务，立刻生效。")
+    verify_block([
+        "打开控制台 http://<本机地址>:%d/console.html ，用 %s / %s 登录试试。" % (WATCH_PORT, user, dpass),
+        "登录成功后，回到主菜单选第 2 项，把密码改成一个只有自己知道的。",
+    ])
+    pause()
+
+
+# ============================================================ 菜单 4：修改推流密钥
+def change_secret(pu):
+    head("修改推流密钥")
+    say("  说明：推流密钥是 OBS 推流时用的口令，防止别人往你的服务器推东西。")
+    say("        密钥至少 %d 位，建议用字母加数字，不要用中文和空格。" % MIN_SECRET_LEN)
+    say("  当前密钥：%s" % read_secret())
+    say()
+
+    s1 = ask("  请输入新的推流密钥：")
+    if s1 is None:
+        bad("  已取消（未做任何修改）。")
+        pause()
+        return
+    s1 = s1.strip()
+    if len(s1) < MIN_SECRET_LEN:
+        bad("  密钥太短：至少需要 %d 位，这次没有修改。" % MIN_SECRET_LEN)
+        pause()
+        return
+    if any(c.isspace() for c in s1):
+        bad("  密钥里不能有空格，这次没有修改。")
+        pause()
+        return
+
+    s2 = ask("  请再输入一次确认：")
+    if s2 is None:
+        bad("  已取消（未做任何修改）。")
+        pause()
+        return
+    if s1 != s2.strip():
+        bad("  两次输入不一致，这次没有修改，请重新来过。")
+        pause()
+        return
+
+    try:
+        write_secret(s1)
+    except Exception as e:
+        bad("  写入失败：%s" % e)
+        warn("  请确认本工具是以 root 运行的（用 sudo liveconfig）。")
+        pause()
+        return
+
+    print()
+    ok("  推流密钥已修改。")
+    say("  不需要重启任何服务，新的密钥立刻就生效了。")
+    print()
+    warn("  重要：推流端（OBS）要同步改成新密钥，否则推不上。")
+    say("        OBS -> 设置 -> 直播 -> 串流密钥，改成：")
+    print("        %s%s%s" % (BLD, "livestream?secret=%s" % s1, RST))
+    verify_block([
+        "先在 OBS 里点「停止推流」，改成新密钥后再点「开始推流」。",
+        "回到控制台 http://<本机地址>:%d/console.html ，能看到这一路直播就是成功了。" % WATCH_PORT,
+        "如果 OBS 报连不上或几秒后断开，多半是密钥没改对，重新复制一次上面的整行。",
+        "观看地址不受影响，观众那边不用做任何改动。",
+    ])
+    pause()
+
+
+# ============================================================ 菜单 5：修改端口
+def change_port(apply_mod):
+    head("修改端口")
+    gap = tools_missing(apply_mod)
+    if gap:
+        bad("  这一项现在用不了：%s" % gap)
+        say("  说明：服务器本机改端口，靠的是部署时一起传上来的")
+        say("        /opt/live/templates/ 和 /opt/live/system.conf。")
+        say("  处理办法：在开发机上重新执行一次部署（python deploy.py），")
+        say("            然后再回来敲 liveconfig。")
+        pause()
+        return
+
+    variables, _ = read_params(apply_mod)
+    print("  现在用的端口：")
+    print()
+    for i, (key, label, note) in enumerate(PORT_ITEMS, start=1):
+        print("    %d) %-12s 当前 %-6s %s"
+              % (i, label, variables.get(key, "?"), note))
+    print()
+    print("    0) 返回主菜单")
+    print()
+
+    pick = ask("  要改哪一个？输入序号后按回车：")
+    if pick is None:
+        bad("  已取消（未做任何修改）。")
+        pause()
+        return
+    pick = pick.strip()
+    if pick in ("", "0"):
+        say("  已取消（未做任何修改）。")
+        pause()
+        return
+    if not pick.isdigit() or not (1 <= int(pick) <= len(PORT_ITEMS)):
+        bad("  没有这个选项，这次没有修改。")
+        pause()
+        return
+
+    key, label, _note = PORT_ITEMS[int(pick) - 1]
+    old = variables.get(key, "")
+
+    raw = ask("  请输入新的%s（现在 %s，范围 1-65535）：" % (label, old))
+    if raw is None:
+        bad("  已取消（未做任何修改）。")
+        pause()
+        return
+    raw = raw.strip()
+    if not raw.isdigit():
+        bad("  端口必须是纯数字，这次没有修改。")
+        pause()
+        return
+    new = int(raw)
+    if not (1 <= new <= 65535):
+        bad("  端口要在 1 到 65535 之间，这次没有修改。")
+        pause()
+        return
+    if str(new) == old:
+        say("  新端口和现在一样，不需要改。")
+        pause()
+        return
+
+    for other_key, other_label, _ in PORT_ITEMS:
+        if other_key != key and variables.get(other_key) == str(new):
+            bad("  %d 已经被本系统的「%s」占用，换一个。" % (new, other_label))
+            pause()
+            return
+    if _port_in_use(new):
+        bad("  %d 已经被这台机器上别的程序占用，换一个。" % new)
+        say("  想看是谁占着，可以执行：sudo ss -ltnp | grep :%d" % new)
+        pause()
+        return
+
+    print()
+    warn("  改之前请知道两件事：")
+    say("    1) 会重启相关服务，正在进行的直播会中断，等没人看的时候再改。")
+    say("    2) 改完要通知大家换新地址。")
+    if key == "WATCH_PORT":
+        say("       新的观看地址：http://<本机地址>:%d/" % new)
+        say("       新的控制台：  http://<本机地址>:%d/console.html" % new)
+    elif key == "RTMP_PORT":
+        say("       OBS 的推流地址要改成：rtmp://<本机地址>:%d/live/" % new)
+    print()
+    ans = ask("  确定要改吗？输入 yes 继续，其它任何输入都取消：")
+    if ans is None or ans.strip().lower() != "yes":
+        say("  已取消（未做任何修改）。")
+        pause()
+        return
+
+    if not _auto_backup("before-port"):
+        pause()
+        return
+
+    print()
+    if not _run_apply(apply_mod, ["%s=%d" % (key, new)], restart=True):
+        warn("  别急：刚才的自动备份可以还原（本菜单第 7 项「备份与恢复」）。")
+        pause()
+        return
+
+    refresh_watch_port(apply_mod)
+    print()
+    ok("  %s 已改成 %d。" % (label, new))
+    verify_block([
+        "执行：livecheck  —— 应该输出「系统正常」。",
+        "在浏览器打开新地址，能出页面就说明改对了。",
+        "（改的是推流端口时）OBS 里的推流地址要同步改，然后重新开始推流试试。",
+    ])
+    pause()
+
+
+# ============================================================ 菜单 6：修改服务器地址
+def change_address(apply_mod):
+    head("修改服务器地址（兜底值）")
+    gap = tools_missing(apply_mod)
+    if gap:
+        bad("  这一项现在用不了：%s" % gap)
+        say("  处理办法：在开发机上重新执行一次部署（python deploy.py）。")
+        pause()
+        return
+
+    variables, _ = read_params(apply_mod)
+    current = variables.get(IP_VAR, "")
+    detected = detect_server_ip()
+
+    say("  系统里记的地址     %s" % (current or "（没记）"))
+    say("  这台机器现在的地址 %s" % detected)
+    print()
+    warn("  先说清楚这一项是干什么的，免得白改：")
+    say("    1) 观看页、控制台显示地址时，用的是「访问者当时打开的那个地址」，")
+    say("       所以换网段之后它们会自己跟对 —— 不需要改这里。")
+    say("    2) （实测确认）这个值只是 livecheck 在探测不到本机地址时的兜底值，")
+    say("       以及自检报告里的一个字段。正常运行中它用不到。")
+    say("    3) 这台机器的真实地址由网络自动分配，改这里不会改变真实地址。")
+    print()
+    say("  所以：通常不用动这一项。只有当自检显示不出正确地址时才需要。")
+    print()
+
+    raw = ask("  请输入地址（直接回车 = 用上面探测到的 %s）：" % detected)
+    if raw is None:
+        bad("  已取消（未做任何修改）。")
+        pause()
+        return
+    raw = raw.strip()
+    if not raw:
+        raw = detected if re.match(r"^\d{1,3}(\.\d{1,3}){3}$", detected or "") else ""
+    if not raw:
+        bad("  没有拿到有效地址，这次没有修改。")
+        pause()
+        return
+    if not re.match(r"^\d{1,3}(\.\d{1,3}){3}$", raw) or \
+            any(int(part) > 255 for part in raw.split(".")):
+        bad("  这不像是一个正确的地址（应该像 192.168.1.10 这样），这次没有修改。")
+        pause()
+        return
+    if raw == current:
+        say("  和现在一样，不需要改。")
+        pause()
+        return
+
+    ans = ask("  确定改成 %s 吗？输入 yes 继续，其它任何输入都取消：" % raw)
+    if ans is None or ans.strip().lower() != "yes":
+        say("  已取消（未做任何修改）。")
+        pause()
+        return
+
+    if not _auto_backup("before-addr"):
+        pause()
+        return
+
+    print()
+    # 地址只影响自检脚本里的兜底值，不需要重启任何服务
+    if not _run_apply(apply_mod, ["%s=%s" % (IP_VAR, raw)], restart=False):
+        pause()
+        return
+
+    print()
+    ok("  已记录为 %s。" % raw)
+    say("  不需要重启任何服务。")
+    verify_block([
+        "执行：livecheck  —— 看看它报出来的地址对不对。",
+        "如果自检报出来的仍然是探测到的那个地址，那是正常的：",
+        "  自检会优先用自己探测到的地址，这个值只在探测不到时才用。",
+    ])
+    pause()
+
+
+# ============================================================ 菜单 7：备份与恢复
+def _show_backup_list(items):
+    if not items:
+        say("  （现在还没有任何备份）")
+        return
+    for i, (path, size, mtime) in enumerate(items, start=1):
+        say("    %d) %s   %6.1f MB   %s"
+            % (i, os.path.basename(path), size / 1048576.0,
+               time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(mtime))))
+
+
+def backup_restore(apply_mod):
+    while True:
+        head("备份与恢复")
+        items = list_backups()
+        say("  备份放在：%s" % BACKUP_DIR)
+        say("  最多保留 %d 份，超出时自动删掉最旧的。" % BACKUP_KEEP)
+        say("  现在有 %d 份。" % len(items))
+        print()
+        print("    1) 立即备份一份")
+        print("    2) 看看现有备份")
+        print("    3) 从某一份备份恢复")
+        print("    0) 返回主菜单")
+        print()
+
+        choice = ask("  请输入序号后按回车：")
+        if choice is None:
+            return
+        choice = choice.strip()
+
+        if choice in ("", "0"):
+            return
+
+        if choice == "1":
+            print()
+            try:
+                path, size = make_backup("manual")
+            except Exception as e:
+                bad("  备份失败：%s" % e)
+                pause()
+                continue
+            ok("  已备份：%s（%.1f MB）" % (path, size / 1048576.0))
+            for name in prune_backups():
+                say("  已删除较旧的备份：%s" % name)
+            verify_block([
+                "记住这个文件位置，需要时可以拷到 U 盘或别的机器上。",
+                "恢复的办法就在本菜单第 3 项。",
+            ])
+            pause()
+            continue
+
+        if choice == "2":
+            print()
+            _show_backup_list(list_backups())
+            pause()
+            continue
+
+        if choice == "3":
+            items = list_backups()
+            if not items:
+                bad("  还没有任何备份，先做一份（本菜单第 1 项）。")
+                pause()
+                continue
+            print()
+            _show_backup_list(items)
+            print()
+            pick = ask("  要恢复哪一份？输入序号后按回车（其它任何输入都取消）：")
+            if pick is None:
+                say("  已取消（未做任何修改）。")
+                pause()
+                continue
+            pick = pick.strip()
+            if not pick.isdigit() or not (1 <= int(pick) <= len(items)):
+                say("  已取消（未做任何修改）。")
+                pause()
+                continue
+            path = items[int(pick) - 1][0]
+
+            print()
+            warn("  恢复会用这份备份里的文件覆盖现在的配置，请看清：")
+            say("    备份文件：%s" % os.path.basename(path))
+            say("    1) 覆盖的是配置与数据（推流密钥、网页密码、观看统计、封面等）")
+            say("    2) 恢复过程中相关服务会重启，正在进行的直播会中断。")
+            say("    3) 我会先把现在这一份也备份下来，万一选错了还能再换回来。")
+            print()
+            ans = ask("  确定要恢复吗？输入 yes 继续，其它任何输入都取消：")
+            if ans is None or ans.strip().lower() != "yes":
+                say("  已取消（未做任何修改）。")
+                pause()
+                continue
+
+            print()
+            say("  第 1 步：先把现在这一份备份下来（保险）")
+            if not _auto_backup("before-restore"):
+                pause()
+                continue
+
+            print()
+            say("  第 2 步：把备份解回去")
+            try:
+                count = restore_backup(path)
+            except Exception as e:
+                bad("  恢复失败：%s" % e)
+                warn("  别急：上一步的保险备份还在，可以再用它恢复。")
+                pause()
+                continue
+            ok("  已恢复 %d 个条目。" % count)
+
+            print()
+            say("  第 3 步：重启服务，让恢复出来的配置生效")
+            if apply_mod is not None and not tools_missing(apply_mod):
+                _run_apply(apply_mod, [], restart_all=True)
+            else:
+                for cmd in ("docker restart srs",
+                            "systemctl restart srs-auth.service",
+                            "docker restart srs-nginx"):
+                    rc, out, err = (0, "", "")
+                    try:
+                        p = subprocess.run(cmd, shell=True, stdout=subprocess.PIPE,
+                                           stderr=subprocess.STDOUT, timeout=180)
+                        rc = p.returncode
+                        out = p.stdout.decode("utf-8", "replace").strip()
+                    except Exception as e:
+                        rc, out = 1, str(e)
+                    say("    %s %s：%s" % ("[OK]" if rc == 0 else "[失败]", cmd,
+                                           out.splitlines()[-1] if out else "(无输出)"))
+
+            refresh_watch_port(apply_mod)
+            print()
+            ok("  恢复完成。")
+            verify_block([
+                "执行：livecheck  —— 应该输出「系统正常」。",
+                "用浏览器打开控制台并登录，确认能进去（密码是备份那个时间点的）。",
+                "在 OBS 里重新开始推流，确认观看页能出画面。",
+            ])
+            pause()
+            continue
+
+        bad("  没有这个选项，请输入 0 到 3 中间的一个数字。")
+
+
+# ============================================================ 主循环
+def menu(pu, module_path, apply_mod=None):
+    user = getattr(pu, "DEFAULT_USER", "admin")
+    while True:
+        head("校园直播系统 · 本机配置工具")
+        say("  本机改设置用。改密码、改密钥立刻生效，不会重启服务、不中断直播；")
+        say("  改端口、恢复备份会重启相关服务（页面上会先提醒）。")
+        say("  密码模块：%s" % module_path)
+        print()
+        print("  1) 查看当前信息（地址、端口、密钥、账号）")
+        print("  2) 修改网页登录密码")
+        print("  3) 重置网页登录密码为默认")
+        print("  4) 修改推流密钥")
+        print("  5) 修改端口（网页端口 / 推流端口等）")
+        print("  6) 修改服务器地址（兜底值，通常不用动）")
+        print("  7) 备份与恢复")
+        print("  8) 退出")
+        print()
+
+        choice = ask("  请输入序号后按回车（1-8）：")
+        if choice is None:
+            say("")
+            say("  已退出。")
+            return
+        choice = choice.strip()
+
+        if choice == "1":
+            show_info(pu, apply_mod)
+        elif choice == "2":
+            change_password(pu)
+        elif choice == "3":
+            reset_password(pu)
+        elif choice == "4":
+            change_secret(pu)
+        elif choice == "5":
+            change_port(apply_mod)
+        elif choice == "6":
+            change_address(apply_mod)
+        elif choice == "7":
+            backup_restore(apply_mod)
+        elif choice in ("8", "q", "quit", "exit") or choice.lower() in ("q", "quit", "exit"):
+            say()
+            say("  已退出。当前设置：登录账号 %s ，网页端口 %d 。" % (user, WATCH_PORT))
+            say("  想再看状态可以运行：livecheck")
+            say()
+            return
+        else:
+            bad("  没有这个选项，请输入 1 到 8 中间的一个数字。")
+            say("（如果不想继续，按 Ctrl+C 或输入 8 退出。）")
+
+
+def main():
+    # 不是 root：通过 sudo 重新执行自己（照抄 safe-reboot.sh 的思路）
+    if os.geteuid() != 0:
+        try:
+            os.execvp("sudo", ["sudo", sys.executable, os.path.abspath(__file__)]
+                      + sys.argv[1:])
+        except Exception as e:
+            bad("需要管理员权限才能改密码和密钥。请这样运行：sudo %s" % PROG)
+            say("（自动提权失败：%s）" % e)
+            return 1
+        return 0
+
+    pu, module_path, tried = load_passwd_util()
+    if pu is None:
+        head("启动失败")
+        bad("  找不到密码模块 passwd_util.py，为了防止把密码改坏，这里不做任何操作。")
+        say("  找过这些位置：")
+        for t in tried:
+            say("    - %s" % t)
+        say()
+        say("  通常是部署没跑完整，重新执行一次部署即可恢复。")
+        return 1
+
+    apply_mod = load_apply_module()
+    if apply_mod is None:
+        warn("  提示：找不到 %s，" % APPLY_FILE)
+        warn("        菜单里「改端口 / 改地址 / 恢复备份后重启」会不可用。")
+        warn("        重新在开发机上部署一次即可补齐（python deploy.py）。")
+    refresh_watch_port(apply_mod)
+
+    try:
+        menu(pu, module_path, apply_mod)
+    except KeyboardInterrupt:
+        # 不打印 traceback，安静收场，并保证终端颜色被还原
+        print("\n%s  已中断退出，没有留下未完成的修改。%s" % (YEL, RST))
+        return 130
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except KeyboardInterrupt:
+        print("\n%s  已中断退出。%s" % (YEL, RST))
+        sys.exit(130)
