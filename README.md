@@ -1,4 +1,7 @@
-# 局域网多节点流媒体分发系统 · LAN Multi-Node Streaming Distribution
+﻿# 局域网多节点流媒体分发系统 · LAN Multi-Node Streaming Distribution
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/Mrlitogo/lan-multi-node-streaming)](https://github.com/Mrlitogo/lan-multi-node-streaming/releases)
 
 一套面向**局域网**的多区域直播分发系统。一台主机负责收流，若干台"从机"（边缘节点）把画面送到不同区域，观众用浏览器打开页面即可观看，无需安装任何软件。
 
