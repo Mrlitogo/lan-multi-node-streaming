@@ -464,6 +464,51 @@
     .edge-dot.on { background: #6bbf59; }
     .edge-dot.off { background: #e07a5f; }
     .edge-line { font-variant-numeric: tabular-nums; color: #E95420; }
+
+    /* ===== 致谢页：卷轴展开 + 文字由左上至右下渐显（2026-12-12） ===== */
+    #thanksCard {
+        position: relative;
+        clip-path: inset(0 0 100% 0);
+        transition: clip-path 1.25s cubic-bezier(.22, .7, .25, 1);
+        will-change: clip-path;
+    }
+    #tab-thanks.thanks-animate #thanksCard { clip-path: inset(0 0 0 0); }
+
+    /* 卷轴展开时下沿的高光，随展开向下移动 */
+    #thanksCard::after {
+        content: "";
+        position: absolute; left: 0; right: 0; top: 0; height: 3px;
+        background: linear-gradient(90deg, rgba(233,84,32,0), rgba(233,84,32,.85), rgba(233,84,32,0));
+        opacity: 0;
+        pointer-events: none;
+    }
+    #tab-thanks.thanks-animate #thanksCard::after {
+        animation: thanksEdge 1.25s cubic-bezier(.22, .7, .25, 1) forwards;
+    }
+    @keyframes thanksEdge {
+        0%   { top: 0;     opacity: .9; }
+        92%  { top: 100%;  opacity: .5; }
+        100% { top: 100%;  opacity: 0; }
+    }
+
+    /* 文字/板块：默认隐藏，随展开逐个出现 */
+    .thanks-reveal {
+        opacity: 0;
+        transform: translate3d(-10px, 6px, 0);
+        transition: opacity .55s ease, transform .55s ease;
+    }
+    #tab-thanks.thanks-animate .thanks-reveal {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        #thanksCard, .thanks-reveal, #tab-thanks.thanks-animate #thanksCard::after {
+            transition: none !important; animation: none !important;
+        }
+        #thanksCard { clip-path: none; }
+        .thanks-reveal { opacity: 1; transform: none; }
+    }
 </style>
 </head>
 <body>
@@ -888,15 +933,15 @@
                         <label class="sw"><input type="checkbox" id="emailEnabled"> 启用</label>
                     </div>
                     <div class="alert-form">
-                        <label>SMTP 服务器 <input type="text" id="emailServer" placeholder="smtp.example.com"></label>
+                        <label>SMTP 服务器 <input type="text" id="emailServer" placeholder="smtp.163.com"></label>
                         <label>端口 <input type="text" id="emailPort" placeholder="465"></label>
-                        <label>发件邮箱 <input type="text" id="emailSender" placeholder="you@example.com"></label>
+                        <label>发件邮箱 <input type="text" id="emailSender" placeholder="you@163.com"></label>
                         <label>授权密码 <input type="password" id="emailPass" placeholder="尚未设置"></label>
                     </div>
                     <div style="margin-top:8px;font-size:12px">收件人（可以加很多个；每个单独启用、单独测试、单独删）</div>
                     <div id="emailRecipientsList" style="margin-top:4px"></div>
                     <div style="display:flex;gap:6px;margin-top:6px">
-                        <input type="text" id="emailNewAddr" placeholder="新收件人邮箱，例如 a@example.com" style="flex:1">
+                        <input type="text" id="emailNewAddr" placeholder="新收件人邮箱，例如 a@163.com" style="flex:1">
                         <input type="text" id="emailNewName" placeholder="备注（可空）" style="width:120px">
                         <button class="btn-xs" onclick="addEmailRecipient()">添加</button>
                     </div>
@@ -1017,26 +1062,49 @@
          ============================================================ -->
     <div class="tab-pane" id="tab-thanks" style="display:none">
         <section>
-            <div class="sec-head">
-                <h2>致谢 · Acknowledgements</h2>
-            </div>
+            <div id="thanksCard" style="background:#333;border-left:3px solid #E95420;border-radius:6px;
+                        padding:30px 36px;line-height:2.05;max-width:980px;margin:0 auto;
+                        font-family:-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif;">
+                <!-- 开源仓库（放在最前面） -->
+                <div style="padding:14px 16px;margin-bottom:24px;background:#2d2d2d;border-radius:4px;
+                            font-size:13px;color:#b8b8b8;line-height:1.95;">
+                    本系统的成品已作为第二代发行版在
+                    <a href="https://github.com" target="_blank" rel="noopener"
+                       style="color:#E95420;text-decoration:none;">GitHub</a>
+                    上开源，地址：
+                    <a href="https://github.com/Mrlitogo/lan-multi-node-streaming" target="_blank" rel="noopener"
+                       style="color:#E95420;text-decoration:none;">https://github.com/Mrlitogo/lan-multi-node-streaming</a>
+                    <br>
+                    本系统以 <a href="https://opensource.org/license/mit" target="_blank" rel="noopener"
+                              style="color:#E95420;text-decoration:none;">MIT 许可证</a> 开源；
+                    源码、部署手册与完整离线安装包均可在该仓库获取，问题与建议欢迎提交 Issue。
+                </div>
 
-            <div style="background:#333;border-left:3px solid #E95420;border-radius:6px;
-                        padding:30px 36px;line-height:2.05;max-width:980px;margin:0 auto;">
-                <div style="font-size:17px;letter-spacing:10px;color:#ececec;text-align:center;
-                            margin-bottom:4px;">特 别 鸣 谢</div>
-                <div style="font-size:11px;letter-spacing:4px;color:#8a8a8a;text-align:center;
-                            margin-bottom:24px;">SPECIAL ACKNOWLEDGEMENTS</div>
+                <div style="font-size:19px;font-weight:600;letter-spacing:3px;color:#ececec;
+                            text-align:center;margin-bottom:6px;">特别鸣谢</div>
+                <div style="font-size:11px;letter-spacing:2px;color:#8f8f8f;text-align:center;
+                            margin-bottom:26px;">SPECIAL ACKNOWLEDGEMENTS</div>
 
                 <p style="font-size:14px;color:#cfcfcf;text-indent:2em;margin-bottom:12px;">
-                    本项目基于并受益于开源项目 <b style="color:#fff;">SRS（Simple Realtime Server）</b>。
-                    SRS 由 <b style="color:#fff;">杨成立先生（Winlin）</b> 发起并主持开发，采用
-                    <b style="color:#fff;">MIT 许可证</b> 发布，是流媒体服务器领域被广泛使用的开源项目。
+                    本项目基于并受益于开源项目
+                    <a href="https://github.com/ossrs/srs" target="_blank" rel="noopener"
+                       style="color:#E95420;text-decoration:none;">SRS（Simple Realtime Server）</a>。
+                    SRS 由
+                    <a href="https://github.com/winlinvip" target="_blank" rel="noopener"
+                       style="color:#E95420;text-decoration:none;">杨成立先生（Winlin）</a>
+                    发起并主持开发，采用
+                    <a href="https://opensource.org/license/mit" target="_blank" rel="noopener"
+                       style="color:#E95420;text-decoration:none;">MIT 许可证</a>
+                    发布，是流媒体服务器领域被广泛使用的开源项目。
                     它以简洁而完备的设计，覆盖了 RTMP 收流、HTTP-FLV / HLS 分发、Edge 集群按需回源等核心能力；
                     本系统的实时推流、流转发与边缘分发，均建立于 SRS 扎实的架构设计与长期演进之上。
                 </p>
                 <p style="font-size:14px;color:#cfcfcf;text-indent:2em;margin-bottom:12px;">
-                    谨此，向杨成立先生，以及 SRS 社区全体贡献者、测试者与使用者，致以最诚挚的敬意与最衷心的感谢。
+                    谨此，向
+                    <a href="https://github.com/winlinvip" target="_blank" rel="noopener"
+                       style="color:#E95420;text-decoration:none;">杨成立先生</a>，以及
+                    <a href="https://github.com/ossrs" target="_blank" rel="noopener"
+                       style="color:#E95420;text-decoration:none;">SRS 社区</a> 全体贡献者、测试者与使用者，致以最诚挚的敬意与最衷心的感谢。
                     我也同样感谢那些在问题反馈、文档撰写、示例维护与代码审查中默默付出的社区成员——
                     正是这些不显眼的日常工作，让一个开源项目得以长期可靠地运行，也让后来者能够安心地站在你们的肩上。
                 </p>
@@ -1068,9 +1136,12 @@
                             font-size:11px;letter-spacing:3px;color:#8a8a8a;">ACKNOWLEDGEMENTS</div>
                 <p style="font-size:13.5px;color:#c0c0c0;margin-bottom:10px;">
                     This project is built upon and benefits from the open-source project
-                    <b style="color:#fff;">SRS (Simple Realtime Server)</b>, initiated and led by
-                    <b style="color:#fff;">Mr. Yang Chengli (Winlin)</b> and released under the
-                    <b style="color:#fff;">MIT License</b>. SRS is a widely used open-source
+                    <a href="https://github.com/ossrs/srs" target="_blank" rel="noopener"
+                       style="color:#E95420;text-decoration:none;">SRS (Simple Realtime Server)</a>, initiated and led by
+                    <a href="https://github.com/winlinvip" target="_blank" rel="noopener"
+                       style="color:#E95420;text-decoration:none;">Mr. Yang Chengli (Winlin)</a> and released under the
+                    <a href="https://opensource.org/license/mit" target="_blank" rel="noopener"
+                       style="color:#E95420;text-decoration:none;">MIT License</a>. SRS is a widely used open-source
                     project in the field of real-time streaming media servers. With a concise yet
                     complete design, it covers RTMP ingest, HTTP-FLV / HLS delivery and on-demand
                     origin pull for edge clusters. The real-time ingest, relay and edge distribution
@@ -1155,6 +1226,9 @@
                     <div style="font-size:12.5px;color:#a8a8a8;line-height:1.95;">
                         SRS 以 <b style="color:#e6e6e6;">MIT 许可证</b> 发布，允许使用、修改与再分发，
                         但要求保留原始版权声明与许可证文本。本系统作为其衍生应用，在对外分发时同样保留上述声明；
+                        完整许可证文本见部署包目录中的 <b style="color:#e6e6e6;">LICENSE</b>（本项目 MIT 许可证）、
+                        <b style="color:#e6e6e6;">NOTICE</b>（第三方声明）与
+                        <b style="color:#e6e6e6;">THIRD-PARTY-LICENSES/</b>（第三方许可原文）。
                         其余开源组件（flv.js、nginx、Flask、Docker、Python 等）分别遵循其各自许可证，
                         具体条款以各项目仓库中的 LICENSE 文件为准。
                     </div>
@@ -1166,7 +1240,7 @@
                     <div style="font-size:13px;color:#b8b8b8;line-height:1.95;">
                         本系统是一套面向局域网的直播实践：一台主机收流，若干台从机把画面送到各区域，
                         观众无需安装任何软件。它能稳定运行，首先要归功于 SRS 与整个开源生态。<br>
-                        若这套系统对你的场景有参考价值，我很高兴；发现问题或有改进建议，欢迎在仓库提 issue，我会尽量回复。
+                        本系统已在 GitHub 开源（MIT），欢迎参考与交流；发现问题或有改进建议，欢迎在仓库提 issue，我会尽量回复。
                     </div>
                 </div>
 
@@ -4580,6 +4654,33 @@
     function isTabVisible(name) {
         return currentTab === normalizeTab(name);
     }
+
+    // 2026-12-12：致谢页"卷轴从上向下展开 + 文字由左上至右下渐显"
+    // 注意：页签是 display:none → 显示，同一帧里改样式浏览器不会做过渡，
+    // 所以要等一帧（30ms）再加动画 class。
+    function playThanksAnimation() {
+        var pane = el('tab-thanks');
+        var card = el('thanksCard');
+        if (!pane || !card) return;
+        pane.classList.remove('thanks-animate');
+        void card.offsetHeight;
+        window.setTimeout(function () {
+            void card.offsetHeight;
+            pane.classList.add('thanks-animate');
+        }, 40);
+    }
+
+    // 初始化：给致谢卡片里的每一块加上"待显示"class（页面加载时就把初始态定好）
+    function initThanksReveal() {
+        var card = el('thanksCard');
+        if (!card) return;
+        var kids = card.children;
+        for (var i = 0; i < kids.length; i++) {
+            kids[i].classList.add('thanks-reveal');
+            kids[i].style.transitionDelay = Math.min(120 + i * 70, 1100) + 'ms';
+        }
+    }
+    initThanksReveal();
     function switchTab(name) {
         name = normalizeTab(name);
         var pane = el('tab-' + name);
@@ -4611,6 +4712,7 @@
         if (name === 'alert') loadAlertConfig();
         if (name === 'record') loadRecords();
         if (name === 'edge') loadEdges();
+        if (name === 'thanks') playThanksAnimation();
         if (name === 'advanced') { runControlStatus(); if (checkFailedCount === 0) runCheck(); }
     }
 
@@ -4713,6 +4815,7 @@
 
         // 按 URL hash 恢复页签（默认「实时监控」）
         var initial = (location.hash || '').replace('#', '');
+        initThanksReveal();
         switchTab(normalizeTab(initial));
 
         fetchData();
