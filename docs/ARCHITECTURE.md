@@ -36,7 +36,7 @@ OBS ──RTMP+密钥──► SRS(主机) ──on_publish 回调──► srs-
                       └─ 从机按需回源（有人看才拉）
                               │
                               ▼
-                          SRS edge(从机) ── HTTP-FLV ──► nginx(从机) ──► 该楼宇观众
+                          SRS edge(从机) ── HTTP-FLV ──► nginx(从机) ──► 该区域观众
 ```
 
 - 观众端每 3 秒探测一次 `/streamstatus`，决定是否连流；
