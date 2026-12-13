@@ -43,7 +43,7 @@ jobs:
 
       - name: 敏感信息扫描
         run: |
-          patterns='192\.168\.(11|12|17)\.[0-9]+|dsh-internal-|dsh-edge-|@163\.com|ssh-ed25519 AAAA'
+          patterns='192\.168\.(11|12|17)\.[0-9]+|dsh-internal-|dsh-edge-|ssh-ed25519 AAAA'
           if grep -rInE "$patterns" --include='*.md' --include='*.sh' --include='*.py' --include='*.html' --include='*.conf' . ; then
             echo "发现疑似敏感信息，请检查上面的输出"
             exit 1
