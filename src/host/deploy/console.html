@@ -1046,7 +1046,7 @@
                 </p>
                 <p style="font-size:14px;color:#cfcfcf;text-indent:2em;margin-bottom:0;">
                     本系统为独立开发之衍生版本，与 OSSRS 官方无隶属关系。我在 SRS 之上所做的，
-                    是贴合校园内网场景的一层封装（推流鉴权、频道管理、从机运维、观看统计与告警等），
+                    是贴合局域网场景的一层封装（推流鉴权、频道管理、从机运维、观看统计与告警等），
                     <b style="color:#fff;">并未修改 SRS 内核</b>；系统中所使用的开源组件，均遵循其各自许可证。
                     若本系统的二次开发与改进能为社区提供参考，将是我的荣幸。
                 </p>
@@ -1059,7 +1059,7 @@
                     <div style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#b8b8b8;">
                         <div>· <b style="color:#e6e6e6;">RTMP 收流与推流鉴权回调</b>（on_publish / on_unpublish）—— 多频道、按密钥鉴权的基础</div>
                         <div>· <b style="color:#e6e6e6;">HTTP-FLV / HLS 分发</b> —— 浏览器低延迟观看的实现路径</div>
-                        <div>· <b style="color:#e6e6e6;">Edge 集群按需回源</b> —— 各楼宇从机"有人看才回源"的关键机制</div>
+                        <div>· <b style="color:#e6e6e6;">Edge 集群按需回源</b> —— 各区域从机"有人看才回源"的关键机制</div>
                         <div>· <b style="color:#e6e6e6;">HTTP API 与静态控制台</b> —— 观看统计、运行状态与排障的数据来源</div>
                     </div>
                 </div>
@@ -1092,7 +1092,7 @@
                 </p>
                 <p style="font-size:13.5px;color:#c0c0c0;margin-bottom:0;">
                     This system is an independently developed derivative and has no affiliation with
-                    OSSRS. What I have done on top of SRS is a thin layer tailored to the campus LAN
+                    OSSRS. What I have done on top of SRS is a thin layer tailored to a LAN
                     scenario (publish authentication, channel management, edge-node operations, viewer
                     statistics and alerting); <b style="color:#fff;">the SRS core itself has not been
                     modified</b>. All open-source components used herein are governed by their
@@ -1164,7 +1164,7 @@
                 <div style="margin-top:22px;padding-top:16px;border-top:1px dashed #4a4a4a;">
                     <div style="font-size:13px;color:#dcdcdc;margin-bottom:8px;">作者的话 · A note from the author</div>
                     <div style="font-size:13px;color:#b8b8b8;line-height:1.95;">
-                        本系统是一套面向校园内网的直播实践：一台主机收流，若干台从机把画面送到各楼宇，
+                        本系统是一套面向局域网的直播实践：一台主机收流，若干台从机把画面送到各区域，
                         观众无需安装任何软件。它能稳定运行，首先要归功于 SRS 与整个开源生态。<br>
                         若这套系统对你的场景有参考价值，我很高兴；发现问题或有改进建议，欢迎在仓库提 issue，我会尽量回复。
                     </div>

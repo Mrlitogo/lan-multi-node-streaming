@@ -92,7 +92,7 @@ echo "【出问题先看这些】"
 echo "  从机日志：  sudo edgeconfig logs"
 echo "  回源不通：  先在从机上手工验：telnet $MASTER $MPORT"
 echo "  改主机地址：sudo edgeconfig set master=<新IP>"
-echo "  线路号/名字：sudo edgeconfig set line=3 && sudo edgeconfig set name=三号楼"
+echo "  线路号/名字：sudo edgeconfig set line=3 && sudo edgeconfig set name=区域B"
 
 echo
 if [ "$fail" = "0" ]; then

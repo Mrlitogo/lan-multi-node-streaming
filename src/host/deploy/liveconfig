@@ -988,7 +988,7 @@ def backup_restore(apply_mod):
 def menu(pu, module_path, apply_mod=None):
     user = getattr(pu, "DEFAULT_USER", "admin")
     while True:
-        head("校园直播系统 · 本机配置工具")
+        head("局域网直播系统 · 本机配置工具")
         say("  本机改设置用。改密码、改密钥立刻生效，不会重启服务、不中断直播；")
         say("  改端口、恢复备份会重启相关服务（页面上会先提醒）。")
         say("  密码模块：%s" % module_path)

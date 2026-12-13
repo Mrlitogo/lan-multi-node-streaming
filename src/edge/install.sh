@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================================
-#  校园内网直播系统 —— 从机（边缘节点）一键安装
+#  局域网多节点流媒体分发系统 —— 从机（边缘节点）一键安装
 #
 #  ⚠️ 顺序很重要：**先装主机，再装从机**。
 #     从机的播放器页、控制台页面是从主机同步过来的（装完自动跑 edge-sync）；
@@ -19,7 +19,7 @@
 #  其它用法：
 #      sudo bash install.sh --dry-run   只问问题和检查环境，一个文件都不改
 #      sudo bash install.sh --yes       全用默认值（无人值守；主机地址仍必须给）
-#      sudo bash install.sh --master=192.168.1.6 --token=xxxx --name=图书馆
+#      sudo bash install.sh --master=192.168.1.6 --token=xxxx --name=区域节点
 #      sudo bash install.sh --offline   不联网：只用本地镜像 + 部署包里的离线镜像包
 #      sudo bash install.sh --image-tar=/路径   直接导入指定的离线镜像包
 #      sudo bash install.sh --help      看这些说明
@@ -578,7 +578,7 @@ ok "  agent 已启动（端口 $AGENT_PORT）"
 # ============================================================================
 #  镜像准备（2026-10-21 重写；主机 / 从机两份脚本里的这段必须保持一致）
 #
-#  为什么要这么麻烦：校园网里 Docker Hub 基本拉不动（卡的就是
+#  为什么要这么麻烦：局域网网里 Docker Hub 基本拉不动（卡的就是
 #  nginx:stable-alpine），而脚本以前一句 docker compose up -d 拉失败时
 #  什么也不说，最后只看到「本机网页打不开」。
 #
@@ -823,7 +823,7 @@ ask_missing_images() {
   while :; do
     say ""
     bad "  这些镜像还没备齐：$(missing_images | tr '\n' ' ')"
-    say "  这台机器现在拉不到它们（常见：校园网连不上 Docker Hub，镜像站也超时）。"
+    say "  这台机器现在拉不到它们（常见：局域网网连不上 Docker Hub，镜像站也超时）。"
     say ""
     say "  怎么办？"
     say "    1) 再试一次（本地 → 官方 → 国内加速站，挨个重试）   ← 直接回车"

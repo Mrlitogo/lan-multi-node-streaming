@@ -5,7 +5,7 @@
 #  用法（都要 sudo，因为要动 /opt/live-edge 和 docker）：
 #      sudo edgeconfig                     看当前设置
 #      sudo edgeconfig set master=192.168.1.3
-#      sudo edgeconfig set name=三号楼
+#      sudo edgeconfig set name=区域B
 #      sudo edgeconfig set line=2
 #      sudo edgeconfig set master_rtmp_port=1935
 #      sudo edgeconfig set rtmp_port=1935
@@ -203,7 +203,7 @@ main() {
         # nginx.conf 是"单个文件挂载"进容器的（Docker 认启动时的 inode），
         # render 换了文件后不重启 nginx 容器，容器里还是旧配置 ——
         # 表现就是：改了 master、从机能拉流，但 /streamstatus 还指向旧主机 → 502 →
-        # 播放器以为"没开播"（图书馆节点 192.168.1.24 就是这么中招的）。
+        # 播放器以为"没开播"（区域节点4 192.168.1.24 就是这么中招的）。
         for c in srs-edge srs-edge-nginx; do
           if docker ps -a --filter "name=^${c}$" --format '{{.Names}}' | grep -q .; then
             docker restart "$c" >/dev/null && echo "  已重启 $c"
