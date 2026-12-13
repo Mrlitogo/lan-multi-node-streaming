@@ -1,19 +1,29 @@
-# 校园内网直播系统 · Campus LAN Live Streaming
+# 局域网多节点流媒体分发系统 · LAN Multi-Node Streaming Distribution
 
-一套面向**校园内网**的多楼层直播分发系统。一台主机负责收流，若干台"从机"（边缘节点）把画面送到不同楼宇，观众用浏览器打开页面即可观看，无需安装任何软件。
+一套面向**局域网**的多区域直播分发系统。一台主机负责收流，若干台"从机"（边缘节点）把画面送到不同区域，观众用浏览器打开页面即可观看，无需安装任何软件。
 
 > 本项目是基于开源流媒体服务器 [SRS (Simple Realtime Server)](https://github.com/ossrs/srs) 的二次开发与工程封装，与 OSSRS 官方无隶属关系。
-> 面向内网自用场景，**不是通用流媒体产品，主要使用环境在内网**，请按自己的环境调整。本项目含有AI设计的元素，作为一个**可参考的思路供大家参考**在真正生产环境使用中**一定注意安全审查**。
-> **不！推！荐！直接暴露在公网使用，设计的意图就是在安全可控的内网，大局域网内使用，当然了如果想在公网使用肯定难不倒各路大佬，但是如果真的要在公网环境下，使用请各位大佬仔细进行安全审查。**
-> 这是我作为小白“伪开发者”利用其他的开源项目二创做的第一个项目，AI化稍微比较严重，代码可能写的一塌糊涂，界面可能并不是那么的精美，即使是这样，它是用心（和AI）做的，对于我来说意义非凡，还是希望可能有某一部分的设计或者是解决办法可以帮到其他人在这里给大家鞠躬了！轻点喷，谢谢！
+> 面向局域网自用场景，**不是通用流媒体产品**，请按自己的环境调整。
 
-## 唠几句
-创作的初衷是为了解决局域网内通过网络传输画面，就是内网直播，学校下使用的场景可能较多，就像闭路电视一样，当然肯定会有很多解决方案和商业化产品是比我目前这个方案更好更完善的，你问我这个作品有什么优点？不花钱，这~~貌似~~是最大的优点，随便找几台有千兆网卡的破电脑装上Ubuntu就能用，配置不用太高，有主机和从机这个设计，可以用来分担流量，作品针对性很强，和我的工况完美契合，总之，很多思路如果能帮到大家就好，就这样，所有的东西都在这里了。
+# 唠几句
+
+创作的初衷是为了解决局域网内通过网络传输画面，就是内网直播，学校下使用的场景可能较多，就像闭路电视一样，当然肯定会有很多解决方案和商业化产品是比我目前这个方案更好更完善的，你问我这个作品有什么优点？不花钱，这~~貌似~~是最大的优点，随便找几台有千兆网卡的破电脑装上Ubuntu就能用，配置不用太高，有主机和从机这个设计，可以用来分担流量，而且不需要复杂的部署流程，我做了部署脚本，能实现超简易部署，作品针对性很强，和我的工况完美契合，总之，很多思路如果能帮到大家就好，就这样，所有的东西都在这里了。
+
+本项目含有部分AI设计的元素，作为一个可参考的思路供大家参考。 不！推！荐！直接暴露在公网使用，设计的意图就是在安全可控的内网，大局域网内使用，如果和你的工况符合，那我觉得这套系统非常适合你，目前这套服务已经实装在了真正的不公开的内网生产环境中使用，目前的运行稳定，内网用用还是非常好用的，当然了如果想在公网使用肯定难不倒各路大佬，但是
+
+**再次提醒：真的要在公网环境下使用的话，请各位大佬仔细进行安全审查；**
+
+这是我作为小白“伪开发者”利用其他的开源项目二创做的第一个项目，界面可能并不是那么的精美，但够用！好用！即使是这样，它是用心（和AI）做的，对于我来说意义非凡，还是希望可能有某一部分的设计或者是解决办法可以帮到其他人。
+
+在这里给大家鞠躬了！轻点喷，谢谢！
+
+My Email： mrlitogogithub@163.com
 
 ---
 
 ## 功能特性
 
+- **主机从机简易化部署**：无论部署的是主机还是从机，均有对应的超简易版部署脚本，小白稍微研究一下没什么问题；
 - **一台主机 + 多台从机**：从机按需回源，只有真正有人看时才向主机拉流，节省带宽；
 - **浏览器直接观看**：HTTP-FLV 低延迟播放，播放页无需登录；
 - **多频道**：控制台可建多个频道，每个频道独立推流密钥；
@@ -24,7 +34,19 @@
 - **告警通知**：邮件 / 企业微信 / 飞书，支持多个收件人与多个机器人，带冷却与每日上限；
 - **完整的中文部署与排障手册**。
 
-![控制台实时监控](docs/images/console-monitor.png)
+## 实际生产项目中的压力测试数据，供大家参考
+**主机，从机的配置：**
+以最低配置为例，CPU为赛扬的G1620，2.7GHz，双核处理器；内存DDR3 4GB；硬盘随便找个128G以上的就行，目前主机用的是两块1TB西数的机械蓝盘（如果你想要录制功能多堆几块机械够用），从机用的都是单块500G的西数蓝盘，录制这个功能只在主机上产生数据，所以堆料堆在主机就行，从机只负责分发网络数据，不产生数据，所以主从机用Ubuntu的22.04、24.04LTS、26.04LTS这些稳如老狗的版本基本上能做到免维护（目前环境用的是26.04LTS）Docker用的是29.9.2/V5.6.1，网卡均为千兆，~~机箱你要是不嫌弃找个鞋盒子多放几个风扇就行~~。
+
+**目前用的最高配置：**
+CPU为i3-4150 4核心，内存DDR3 4G+4G 硬盘为西数1T蓝盘*2，Ubuntu版本与Docker版本同上
+
+其实配置都没有好在哪里去，这套软件占用资源非常少，使用Ubuntu这种稳如老狗的系统非常合适，找几台破电脑就能花小钱办大事。
+
+**直播视频流规格**
+以单个节点为例，视频流规格为1080P 29.97fps 码率8000-10000mbps可变码率（VBR），实际测试最大可以承载约70-75个终端观看，如果降低码率还能承载更多的终端，测试的视频是循环播放一部武打片，以用来测试变码流下的稳定性，测试约105小时未断流（~~测到106小时不想测了，太熬人了，但应该没有什么直播能直播到105小时吧~~）
+
+
 
 ## 架构
 
@@ -44,7 +66,7 @@
                                  ▼
               ┌──────────────────────────────────────┐
               │ 从机 × N：nginx + SRS edge + agent    │
-              │ 负责把流分发给各楼宇的观众             │
+              │ 负责把流分发给各区域的观众             │
               └──────────────────────────────────────┘
 ```
 
@@ -93,7 +115,7 @@ sudo bash install.sh
 rtmp://<服务器IP>/live/<频道名>?secret=<推流密钥>
 ```
 
-**从机**（多楼层分发时）——务必**先装好主机、再装从机**：
+**从机**（多区域分发时）——务必**先装好主机、再装从机**：
 
 ```bash
 cd ~/live-edge
@@ -101,6 +123,19 @@ sudo bash install.sh
 ```
 
 详细步骤、参数含义、常见故障见 `docs/主机部署手册.md`、`docs/从机部署手册.md`。
+
+主要的工作流就是将视频流推送到主机，由主机把视频流分发到从机，观众在从机拉流观看，主机主要承担一个工作台和录制、分发流的工作，当然主机本身也可以作为一个观看节点来播放，按照实际情况调整就可以**从机的部署位置建议分散布置，在物理距离上的近一点能减少一点因为网络物理距离带来的延迟**
+
+技术细节见 [架构说明](docs/ARCHITECTURE.md)。
+
+## 文档导航
+
+| 文档 | 说明 |
+| --- | --- |
+| [使用手册](docs/使用手册.md) | 面向新手：怎么用（不含安装） |
+| [架构说明](docs/ARCHITECTURE.md) | 组件、端口、数据流与工作原理 |
+| [主机部署手册](docs/主机部署手册.md) | 主机安装、配置、排障 |
+| [从机部署手册](docs/从机部署手册.md) | 从机安装、网络排障 |
 
 > 离线安装：`install.sh --image-tar=/path/image.tar.gz` 可导入离线镜像；`--offline` 表示完全离线。
 
@@ -114,36 +149,14 @@ sudo bash install.sh
 
 ## 已知限制
 
-- 面向校园多楼宇场景定制，频道/从机流程偏"单一单位自用"；
+- 面向局域网多区域场景定制，频道/从机流程偏"单一单位自用"；
 - 单主机收流，主机故障期间直播会中断（从机已有画面不受影响）；
 - 统计中的"最高在线 = 主机峰值 + 各线路峰值之和"，是上限口径，不等于同一秒的并发数；
 - 录制功能默认关闭，开启后请自行注意磁盘容量与合规要求。
 
 ## 界面截图
 
-### 观众端
-
-| 主页（选频道） | 观看页 |
-|---|---|
-| ![主页](docs/images/index-home.png) | ![观看页](docs/images/viewer-index.png) |
-
-### 控制台
-
-| 登录 | 实时监控 |
-|---|---|
-| ![登录](docs/images/console-login.png) | ![实时监控](docs/images/console-monitor.png) |
-
-| 推流设置 | 服务器状态 |
-|---|---|
-| ![推流设置](docs/images/console-stream.png) | ![服务器状态](docs/images/console-server.png) |
-
-| 从机列表 | 录制 |
-|---|---|
-| ![从机列表](docs/images/console-server-2.png) | ![录制](docs/images/console-record.png) |
-
-### 告警
-
-![告警](docs/images/console-alert.png)
+> 待补充：控制台「实时监控」、「观看统计」、观众导航页。欢迎提交 PR 补充截图。
 
 ## 致谢
 
@@ -160,6 +173,6 @@ sudo bash install.sh
 
 ## English summary
 
-A self-hosted live streaming system for **campus LANs**: one origin server ingests RTMP from OBS, several edge nodes distribute the stream to different buildings, and viewers watch in a browser (HTTP-FLV) with no client software. Built on top of [SRS](https://github.com/ossrs/srs) (MIT). Includes a web console (monitoring, edge management, viewer statistics, alerting, recording) and beginner-oriented Chinese deployment manuals.
+A self-hosted live streaming system for **LANs**: one origin server ingests RTMP from OBS, several edge nodes distribute the stream to different zones, and viewers watch in a browser (HTTP-FLV) with no client software. Built on top of [SRS](https://github.com/ossrs/srs) (MIT). Includes a web console (monitoring, edge management, viewer statistics, alerting, recording) and beginner-oriented Chinese deployment manuals.
 
-It is a derivative engineering work tailored to one campus scenario, **not a general-purpose streaming product**. See `docs/ARCHITECTURE.md` for design details. Licensed under MIT; third-party notices in `NOTICE`.
+It is a derivative engineering work tailored to a single-site LAN scenario, **not a general-purpose streaming product**. See `docs/ARCHITECTURE.md` for design details. Licensed under MIT; third-party notices in `NOTICE`.
