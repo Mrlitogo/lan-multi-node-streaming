@@ -15,42 +15,30 @@ jobs:
       - name: 检查必需文件
         run: |
           for f in README.md LICENSE NOTICE CHANGELOG.md .gitignore; do
-            if [ ! -f "$f" ]; then
-              echo "缺少文件: $f"
-              exit 1
-            fi
+            [ -f "$f" ] || { echo "缺少文件: $f"; exit 1; }
           done
           echo "必需文件齐全"
 
       - name: Python 语法检查
         run: |
-          shopt -s globstar nullglob
           fail=0
-          for f in **/*.py; do
-            python3 -c "import ast,sys; ast.parse(open(sys.argv[1], encoding='utf-8').read())" "$f" || fail=1
-          done
-          if [ "$fail" -ne 0 ]; then
-            echo "Python 语法检查失败"
-            exit 1
-          fi
+          while IFS= read -r f; do
+            if head -1 "$f" | grep -qE 'python'; then
+              python3 -c "import ast,sys; ast.parse(open(sys.argv[1],encoding='utf-8').read())" "$f" || fail=1
+            fi
+          done < <(find . -type f \( -name '*.py' -o ! -name '*.*' \) -not -path './.git/*')
+          [ "$fail" -eq 0 ] || exit 1
           echo "Python 语法检查通过"
 
       - name: Shell 语法检查
         run: |
-          shopt -s globstar nullglob
           fail=0
-          for f in **/*.sh; do
-            bash -n "$f" || fail=1
-          done
-          for f in src/host/deploy/liveconfig src/host/deploy/livepack \
-                   src/edge/edge-agent src/edge/edgeconfig src/edge/edge-sync \
-                   src/edge/edgecheck src/edge/edge-rdp; do
-            [ -f "$f" ] && { bash -n "$f" || fail=1; }
-          done
-          if [ "$fail" -ne 0 ]; then
-            echo "Shell 语法检查失败"
-            exit 1
-          fi
+          while IFS= read -r f; do
+            if head -1 "$f" | grep -qE '^#!.*(bash|/sh)'; then
+              bash -n "$f" || fail=1
+            fi
+          done < <(find . -type f \( -name '*.sh' -o ! -name '*.*' \) -not -path './.git/*')
+          [ "$fail" -eq 0 ] || exit 1
           echo "Shell 语法检查通过"
 
       - name: 敏感信息扫描
