@@ -156,7 +156,23 @@ sudo bash install.sh
 
 ## 界面截图
 
-> 待补充：控制台「实时监控」、「观看统计」、观众导航页。欢迎提交 PR 补充截图。
+| 观众主页 | 观看页 |
+|---|---|
+| ![观众主页](docs/images/index-home.png) | ![观看页](docs/images/viewer-index.png) |
+
+| 登录 | 实时监控 |
+|---|---|
+| ![登录](docs/images/console-login.png) | ![实时监控](docs/images/console-monitor.png) |
+
+| 推流设置 | 服务器状态 |
+|---|---|
+| ![推流设置](docs/images/console-stream.png) | ![服务器状态](docs/images/console-server.png) |
+
+| 从机/资源 | 录制 |
+|---|---|
+| ![从机](docs/images/console-server-2.png) | ![录制](docs/images/console-record.png) |
+
+![告警](docs/images/console-alert.png)
 
 ## 致谢
 
