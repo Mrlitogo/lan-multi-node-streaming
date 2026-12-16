@@ -1,12 +1,12 @@
 #!/bin/bash
 # ============================================================================
-#  从机自检（对标主机的 livecheck）
+#  从机自检，对标主机的 livecheck
 #
-#  检查四层，逐层递进 —— "端口在听"不等于"在干活"，这是主机那边踩过三次的坑：
-#      1. 本机：容器在不在、配置有没有渲染好
-#      2. 回源：到主机的推流端口通不通（这一步不通，从机就是个摆设）
-#      3. 托管：SRS 有没有真的连上主机（API 里能看到 edge 连接和回源流）
-#      4. 拉流：观看端从这台从机能不能真拿到流
+#  检查四层，逐层递进，"端口在听"不等于"正常工作"，这是主机侧遇到过三次的问题
+#      1. 本机，容器在不在，配置有没有渲染好
+#      2. 回源，到主机的推流端口通不通，这一步不通，从机就是个摆设
+#      3. 托管，SRS 有没有真的连上主机，API 里能看到 edge 连接和回源流
+#      4. 拉流，观看端从这台从机能不能真拿到流
 # ============================================================================
 set -u
 BASE=/opt/live-edge
@@ -23,83 +23,83 @@ get() { grep -E "^$1=" "$CONF" 2>/dev/null | tail -1 | cut -d= -f2-; }
 MASTER="$(get MASTER_IP)"; MPORT="$(get MASTER_RTMP_PORT)"; MPORT="${MPORT:-1935}"
 LINE="$(get LINE)"; NAME="$(get NAME)"; WPORT="$(get WATCH_PORT)"; WPORT="${WPORT:-8888}"
 
-echo "════════ 从机自检 · $(date '+%Y-%m-%d %H:%M:%S') ════════"
-echo "身份：线路 $LINE（$NAME），回源主机 $MASTER:$MPORT，观看端口 $WPORT"
+echo "════════ 从机自检   $(date '+%Y-%m-%d %H:%M:%S') ════════"
+echo "身份，线路 $LINE，$NAME，回源主机 $MASTER:$MPORT，观看端口 $WPORT"
 
 echo
-echo "【本机】"
+echo "本机"
 docker ps --filter "name=$C" --format '{{.Status}}' 2>/dev/null | grep -q '^Up' \
   && ok "SRS 容器    $(docker ps --filter "name=$C" --format '{{.Status}}')" \
-  || bad "SRS 容器    没在跑（docker logs $C 看原因）"
+  || bad "SRS 容器    未运行，查看 docker logs $C 了解原因，"
 
-[ -f "$BASE/srs.conf" ] && ok "配置文件    已渲染" || bad "配置文件    $BASE/srs.conf 不存在（跑 edgeconfig render）"
+[ -f "$BASE/srs.conf" ] && ok "配置文件    已渲染" || bad "配置文件    $BASE/srs.conf 不存在，请执行 edgeconfig render，"
 grep -qE '__[A-Z_]+__' "$BASE/srs.conf" 2>/dev/null \
   && bad "配置文件    还剩下没替换的占位符" || ok "配置文件    占位符已全部替换"
 grep -q "mode *remote" "$BASE/srs.conf" 2>/dev/null \
   && ok "edge 模式   配置里是 cluster mode remote" \
-  || bad "edge 模式   配置里没有 cluster mode remote（这就不是从机了）"
+  || bad "edge 模式   配置里没有 cluster mode remote，这就不是从机了，"
 
 echo
-echo "【回源】"
+echo "回源"
 ss -lnt 2>/dev/null | grep -q ":${MPORT%%.*}[^0-9].*" && true
 if timeout 5 bash -c "cat < /dev/null > /dev/tcp/$MASTER/$MPORT" 2>/dev/null; then
   ok "主机可达    $MASTER:$MPORT 通"
 else
-  bad "主机可达    $MASTER:$MPORT 不通（主机没开？防火墙？IP 对不对？）"
+  bad "主机可达    $MASTER:$MPORT 不通，主机没开。防火墙。IP 对不对。"
 fi
 
 echo
-echo "【托管】"
+echo "托管"
 CLIENTS="$(curl -s --max-time 5 "$API/clients/?count=999" 2>/dev/null)"
 STREAMS="$(curl -s --max-time 5 "$API/streams/" 2>/dev/null)"
 if [ -z "$STREAMS" ]; then
-  bad "SRS API     读不到（1985 没在听？容器刚起来？）"
+  bad "SRS API     无法访问，1985 端口未监听。容器尚未启动。"
 else
   NSTREAM="$(printf '%s' "$STREAMS" | grep -o '"name"' | wc -l)"
   info "当前流       $NSTREAM 路"
   if [ "$NSTREAM" -gt 0 ]; then
-    ok "已经在干活  从主机取到了流（观众可以看了）"
+    ok "已经正常工作  从主机取到了流，观众可以看了，"
   else
     if printf '%s' "$CLIENTS" | grep -q 'edge'; then
-      ok "回源已建立  与主机的 edge 连接在（只是现在没人推流）"
+      ok "回源已建立  与主机的 edge 连接在，只是现在没人推流，"
     else
-      info "回源连接     没看到（没人推流时正常；推流后应能看到 edge 连接）"
+      info "回源连接     没看到，没人推流时正常。推流后应能看到 edge 连接，"
     fi
   fi
 fi
 
 echo
-echo "【网页】"
+echo "网页"
 for p in /players/index.html /players/flv.min.js /console/ng_index.html; do
   code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://127.0.0.1:$WPORT$p" 2>/dev/null)"
   if [ "$code" = "200" ]; then
     ok "页面        $p"
   else
-    bad "页面        $p 打不开（$code）—— 观看页会显示 not found；跑 sudo edge-sync 补"
+    bad "页面        $p 无法访问，$code，观看页将显示 not found。请执行 sudo edge-sync 同步"
   fi
 done
 
 echo
-echo "【拉流】"
+echo "拉流"
 if curl -s -o /dev/null --max-time 5 "http://127.0.0.1:$WPORT/streamstatus"; then
   ok "观看端口    $WPORT 有响应"
 else
-  bad "观看端口    $WPORT 没响应（从机的 nginx 起来了吗？）"
+  bad "观看端口    $WPORT 无响应，从机 nginx 是否已启动。"
 fi
 
 echo
-echo "【出问题先看这些】"
-echo "  从机日志：  sudo edgeconfig logs"
-echo "  回源不通：  先在从机上手工验：telnet $MASTER $MPORT"
-echo "  改主机地址：sudo edgeconfig set master=<新IP>"
-echo "  线路号/名字：sudo edgeconfig set line=3 && sudo edgeconfig set name=区域B"
+echo "出问题先看这些"
+echo "  从机日志，sudo edgeconfig logs"
+echo "  回源不通，先在从机上手工验，telnet $MASTER $MPORT"
+echo "  改主机地址，sudo edgeconfig set master=<新IP>"
+echo "  线路号/名字，sudo edgeconfig set line=3 && sudo edgeconfig set name=区域B"
 
 echo
 if [ "$fail" = "0" ]; then
-  echo "  结论：这一层都正常。"
+  echo "  结论，这一层都正常。"
 else
-  echo "  结论：发现 $fail 个问题（上面标了 [问题] 的）。"
+  echo "  结论，发现 $fail 个问题，上面标了 [问题] 的。"
 fi
-echo "  推流地址（主机）   rtmp://$MASTER:$MPORT/live/"
-echo "  观看地址（本从机） http://$(hostname -I 2>/dev/null | awk '{print $1}'):$WPORT/"
+echo "  推流地址，主机，rtmp://$MASTER:$MPORT/live/"
+echo "  观看地址，本从机，http://$(hostname -I 2>/dev/null | awk '{print $1}'):$WPORT/"
 exit 0

@@ -1,9 +1,9 @@
-# 直播系统 —— 从机（边缘节点）的容器编排
+# 直播系统，从机，边缘节点，的容器编排
 #
-# 从机比主机简单：只有 SRS（边缘节点）和一个 nginx（对外网页入口，端口和主机一致）。
+# 从机比主机简单，只有 SRS，边缘节点，和一个 nginx，对外网页入口，端口和主机一致。
 # 装在 /opt/live-edge，和主机的 /opt/live 完全分开。
 #
-# 用法：docker compose up -d / down / logs -f
+# 用法，docker compose up -d / down / logs -f
 
 name: live-edge
 
@@ -12,7 +12,7 @@ services:
     image: registry.cn-hangzhou.aliyuncs.com/ossrs/srs:6
     container_name: srs-edge
     restart: unless-stopped
-    # host 网络：SRS 直接占用宿主机端口（1935 对外收/回源、1985 回环 API、8080 回环网页）
+    # host 网络，SRS 直接占用宿主机端口，1935 对外收/回源，1985 回环 API，8080 回环网页
     network_mode: host
     environment:
       - TZ=Asia/Shanghai
@@ -30,14 +30,14 @@ services:
     image: nginx:stable-alpine
     container_name: srs-edge-nginx
     restart: unless-stopped
-    # 和主机一样用 host 网络：nginx 直接监听 __WATCH_PORT__，回环访问 SRS
+    # 和主机一样用 host 网络，nginx 直接监听 __WATCH_PORT__，回环访问 SRS
     network_mode: host
     environment:
       - TZ=Asia/Shanghai
     volumes:
-      # 放在 conf.d 里，由镜像自带的 nginx.conf include 进去（和主机同一做法）
+      # 放在 conf.d 里，由镜像自带的 nginx.conf include 进去，和主机同一做法
       - /opt/live-edge/nginx.conf:/etc/nginx/conf.d/default.conf:ro
-      # 从机的网页（线路标识、播放器）放在这里，nginx 直接从本地发，不经过 SRS
+      # 从机的网页，线路标识，播放器，放在这里，nginx 直接从本地发，不经过 SRS
       - /opt/live-edge/web:/usr/share/nginx/html:ro
     depends_on:
       - srs

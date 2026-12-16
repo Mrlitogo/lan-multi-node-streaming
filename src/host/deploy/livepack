@@ -2,39 +2,39 @@
 # -*- coding: utf-8 -*-
 """把"装一台新机器需要的东西"打包到桌面上。
 
-为什么要它（用户 2026-10-08 定的流程）
+为什么要它，用户 261008定的流程
 --------------------------------------
-用户要的是"桌面中转"这条路，而且两条命令**都在 Ubuntu 上敲**：
+用户要的是"桌面中转"这条路，而且两条命令都在 Ubuntu 上执行
 
-    1) 在**当前这台机器**上敲一条命令  ->  桌面上出现一个 live-bundle 文件夹
-    2) 他把这个文件夹拷进自己的备份（U 盘 / 网盘）
-    3) 部署时把它放到**新机器**的桌面
-    4) 在新机器上敲一条命令  ->  装完（东西落在 /opt/live）
+    1) 在当前这台机器上执行一条命令  ->  桌面上出现一个 live-bundle 文件夹
+    2) 他把这个文件夹复制进自己的备份，U 盘 / 网盘
+    3) 部署时把它放到新机器的桌面
+    4) 在新机器上执行一条命令  ->  装完，东西落在 /opt/live
 
-所以这个命令干的事就是：**把当前这套已经跑通的配置，收集成一个安装包放到桌面**。
+所以这个命令干的事就是，把当前这套已经运行通的配置，收集成一个安装包放到桌面。
 
 它收集什么
 ----------
-    deploy/        <- 来自 /opt/live/templates/（16 个未渲染的原始模板）
+    deploy/        <- 来自 /opt/live/templates/，16 个未渲染的原始模板
     install.sh     <- 来自 /opt/live/install.sh
     vars.conf      <- 从 /opt/live/system.conf 的 [VARS] 现生成
     filemap        <- 从 /opt/live/system.conf 的 [FILES] 现生成
-    VERSION        <- 什么时候、从哪台机器打的
+    VERSION        <- 什么时候，从哪台机器打的
 
 为什么不用开发机打包
 --------------------
-"当前这套参数"只有这台机器上是最新、最准的（这台机器本身就是验证过的那台）。
-所以在这台机器上打包，拷走的就是"确实跑通过的那一套"。
+"当前这套参数"只有这台机器上是最新，最准的，这台机器本身就是验证过的那台。
+所以在这台机器上打包，复制走的就是"确实运行通过的那一套"。
 
-安全（重要）
+安全，重要
 ------------
-**推流密钥与内网令牌故意留空** —— 新机器装的时候会重新问、或者重新随机生成。
-这样这个文件夹万一被别人看到，里面也**没有现网的密钥**。
+推流密钥与内网令牌故意留空，新机器安装时会重新询问，或者重新随机生成。
+这样这个文件夹万一被别人看到，里面也没有现网的密钥。
 
 用法
 ----
     sudo livepack                 打包到当前登录用户的桌面
-    sudo livepack --to /tmp/xx    打到别的目录（一般不用）
+    sudo livepack --to /tmp/xx    打到别的目录，一般不用
     sudo livepack --help
 """
 
@@ -52,8 +52,8 @@ INSTALLER = os.path.join(LIVE_DIR, "install.sh")
 APPLY = os.path.join(LIVE_DIR, "apply.py")
 BUNDLE_NAME = "live-bundle"
 
-# 这两项在新机器上会重新问 / 重新随机生成，所以打包时留空，
-# 免得把一个"正在用的密钥"跟着备份到处跑。
+# 这两项在新机器上会重新询问 / 重新随机生成，所以打包时留空
+# 免得把一个"正在用的密钥"跟着备份到处运行。
 BLANK_VARS = ("STREAM_SECRET", "INTERNAL_TOKEN")
 
 if sys.stdout.isatty():
@@ -90,12 +90,12 @@ def head(title):
 
 # ============================================================ 找桌面
 def find_desktop():
-    """找到"敲这个命令的那个人"的桌面目录。
+    """找到"执行这个命令的那个人"的桌面目录。
 
-    返回 (桌面目录, 用户名)；找不到返回 (None, None)。
+    返回 (桌面目录, 用户名)。找不到返回 (None, None)。
 
-    为什么不用 ~ ：这个东西可能用 sudo 跑，那时 ~ 会变成 /root，
-    而用户的桌面在 /home/<用户名>/桌面（中文系统）或 /home/<用户名>/Desktop。
+    为什么不用 ~，这个东西可能用 sudo 运行，那时 ~ 会变成 /root
+    而用户的桌面在 /home/<用户名>/桌面，中文系统，或 /home/<用户名>/Desktop。
     """
     users = []
     sudo_user = os.environ.get("SUDO_USER") or ""
@@ -123,7 +123,7 @@ def find_desktop():
 
 # ============================================================ 读参数
 def load_apply():
-    """复用 apply.py 解析 system.conf —— 格式只在一处定义。"""
+    """复用 apply.py 解析 system.conf，格式只在一处定义。"""
     import importlib.util
     from importlib.machinery import SourceFileLoader
 
@@ -152,7 +152,7 @@ def build(bundle_dir, apply_mod, owner):
 
     variables, files = read_params(apply_mod)
 
-    # 1) 原始模板（未渲染的那份，新机器要靠它重新生成全部配置）
+    # 1) 原始模板，未渲染的那份，新机器要靠它重新生成全部配置
     count = 0
     for name in sorted(os.listdir(TEMPLATE_DIR)):
         src = os.path.join(TEMPLATE_DIR, name)
@@ -160,14 +160,14 @@ def build(bundle_dir, apply_mod, owner):
             shutil.copy2(src, os.path.join(bundle_dir, "deploy", name))
             count += 1
 
-    # 2) 安装脚本（必须和 deploy/ 平级：install.sh 会找同目录下的 deploy/）
+    # 2) 安装脚本，必须和 deploy/ 平级，install.sh 会找同目录下的 deploy/
     shutil.copy2(INSTALLER, os.path.join(bundle_dir, "install.sh"))
 
-    # 3) 参数表与文件对应表（从当前 system.conf 现生成）
+    # 3) 参数表与文件对应表，从当前 system.conf 现生成
     var_lines = [
-        "# 默认参数表 —— 由 livepack 从 /opt/live/system.conf 现生成。",
+        "# 默认参数表，由 livepack 从 /opt/live/system.conf 现生成。",
         "# 装新机器时 install.sh 会问几个问题，并覆盖其中几项。",
-        "# 下面两项故意留空：装的时候会重新问 / 重新随机生成，",
+        "# 下面两项故意留空，安装时会重新询问 / 重新随机生成，",
         "# 这样这个文件夹里就不会带着现网正在用的密钥。",
     ]
     for key in sorted(variables):
@@ -178,8 +178,8 @@ def build(bundle_dir, apply_mod, owner):
         fh.write("\n".join(var_lines) + "\n")
 
     file_lines = [
-        "# 文件对应表 —— 由 livepack 从 /opt/live/system.conf 现生成。",
-        "# 格式：模板名=目标路径（新机器上的绝对路径）。",
+        "# 文件对应表，由 livepack 从 /opt/live/system.conf 现生成。",
+        "# 格式，模板名=目标路径，新机器上的绝对路径。",
     ]
     for name in sorted(files):
         file_lines.append("%s=%s" % (name, files[name]))
@@ -191,13 +191,13 @@ def build(bundle_dir, apply_mod, owner):
     host = os.uname().nodename if hasattr(os, "uname") else "?"
     with open(os.path.join(bundle_dir, "VERSION"), "w",
               encoding="utf-8", newline="\n") as fh:
-        fh.write("打包时间：%s\n" % time.strftime("%Y-%m-%d %H:%M:%S"))
-        fh.write("来源地址：%s（这套配置在这台机器上跑通过并验证过）\n"
+        fh.write("打包时间，%s\n" % time.strftime("%Y-%m-%d %H:%M:%S"))
+        fh.write("来源地址，%s，这套配置在这台机器上运行通过并验证过，\n"
                  % variables.get("SERVER_IP", "?"))
-        fh.write("来源主机名：%s\n" % host)
-        fh.write("网页端口：%s\n" % variables.get("WATCH_PORT", "?"))
-        fh.write("推流端口：%s\n" % variables.get("RTMP_PORT", "?"))
-        fh.write("模板数量：%d\n" % count)
+        fh.write("来源主机名，%s\n" % host)
+        fh.write("网页端口，%s\n" % variables.get("WATCH_PORT", "?"))
+        fh.write("推流端口，%s\n" % variables.get("RTMP_PORT", "?"))
+        fh.write("模板数量，%d\n" % count)
 
     if hasattr(os, "chown") and owner:
         for root, dirs, names in os.walk(bundle_dir):
@@ -219,30 +219,30 @@ def main():
         prog="livepack",
         description="把装新机器需要的东西打包到桌面")
     parser.add_argument("--to", metavar="目录",
-                        help="打包到指定目录（默认：当前登录用户的桌面）")
+                        help="打包到指定目录，默认，当前登录用户的桌面，")
     args = parser.parse_args()
 
     head("把当前这套配置打包到桌面")
 
-    # 不需要管理员权限：/opt/live 是普通用户能读的。
-    # 以普通用户跑时，桌面上那份自然就是他的，不用再改属主。
+    # 不需要管理员权限，/opt/live 是普通用户能读的。
+    # 以普通用户运行时，桌面上那份自然就是他的，不用再改属主。
     if os.geteuid() != 0:
-        warn("  提示：不是以管理员运行，桌面上那份文件的属主就是你本人（正常）。")
+        warn("  提示，不是以管理员运行，桌面上那份文件的属主就是你本人，正常。")
 
     missing = [p for p in (TEMPLATE_DIR, SYSTEM_CONF, INSTALLER, APPLY)
                if not os.path.exists(p)]
     if missing:
-        bad("  这台机器上还缺这些东西，没法打包：")
+        bad("  这台机器上还缺这些东西，无法打包，")
         for path in missing:
             bad("    - %s" % path)
         say()
-        say("  处理办法：先在开发机上重新部署一次（python deploy.py），")
-        say("            把 install.sh / apply.py / templates 补齐，再来敲 livepack。")
+        say("  处理办法，先在开发机上重新部署一次，python deploy.py，")
+        say("            把 install.sh / apply.py / templates 补齐，再来执行 livepack。")
         return 1
 
     apply_mod = load_apply()
     if apply_mod is None:
-        bad("  读不了 %s（文件坏了？）。先在开发机上重新部署一次。" % APPLY)
+        bad("  读不了 %s，文件异常。。先在开发机上重新部署一次。" % APPLY)
         return 1
 
     if args.to:
@@ -252,7 +252,7 @@ def main():
         desktop, user = find_desktop()
         if not desktop:
             bad("  没找到桌面目录。")
-            say("  这台机器可能是没有图形桌面的服务器；可以指定打到别的目录：")
+            say("  这台机器可能是没有图形桌面的服务器。可以指定打到别的目录，")
             say("      sudo livepack --to /tmp")
             return 1
         target = desktop
@@ -268,29 +268,29 @@ def main():
     try:
         count, variables = build(bundle_dir, apply_mod, owner)
     except Exception as e:
-        bad("  打包失败：%s" % e)
+        bad("  打包失败，%s" % e)
         return 1
 
     head("打包完成")
-    ok("  桌面上的文件夹：%s" % bundle_dir)
+    ok("  桌面上的文件夹，%s" % bundle_dir)
     say()
-    say("  里面有：")
-    say("    install.sh          在新机器上跑的安装脚本")
-    say("    deploy/（%d 个）     配置模板" % count)
-    say("    vars.conf           当前这套系统的参数（密钥两项已留空）")
+    say("  里面有，")
+    say("    install.sh          在新机器上运行的安装脚本")
+    say("    deploy/，%d 个，配置模板" % count)
+    say("    vars.conf           当前这套系统的参数，密钥两项已留空，")
     say("    filemap             每个模板该放到哪个路径")
-    say("    VERSION             这一包是什么时候、从哪台机器打的")
+    say("    VERSION             这一包是什么时候，从哪台机器打的")
     say()
-    say("  下一步：")
-    say("    1) 现在：把整个 %s 文件夹拷进你的备份（U 盘 / 网盘）" % BUNDLE_NAME)
-    say("    2) 部署时：把它放到新机器的桌面，在新机器上敲这一条命令：")
+    say("  下一步，")
+    say("    1) 现在，把整个 %s 文件夹复制进你的备份，U 盘 / 网盘，" % BUNDLE_NAME)
+    say("    2) 部署时，把它放到新机器的桌面，在新机器上执行这一条命令，")
     print()
     print("         %s" % ONE_LINER)
     print()
-    warn("  提醒两点：")
-    say("    - vars.conf 里带着当前这套系统的地址和端口（密钥已经留空），")
+    warn("  提醒两点，")
+    say("    - vars.conf 里带着当前这套系统的地址和端口，密钥已经留空，")
     say("      放进备份之后，桌面这份可以删掉。")
-    say("    - 新机器的桌面叫「桌面」还是「Desktop」都行，上面那条命令会自己找。")
+    say("    - 新机器的桌面叫桌面还是Desktop都行，上面那条命令会自己找。")
     return 0
 
 

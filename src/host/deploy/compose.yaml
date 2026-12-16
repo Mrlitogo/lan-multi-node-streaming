@@ -1,7 +1,7 @@
-# 直播系统 —— Docker Compose 编排
-# 用法：docker compose up -d     （启动）
-#       docker compose down     （停止）
-#       docker compose logs -f  （看日志）
+# 直播系统，Docker Compose 编排
+# 用法，docker compose up -d，启动
+#       docker compose down，停止
+#       docker compose logs -f，看日志
 
 name: live
 
@@ -15,13 +15,13 @@ services:
       # 让容器日志用本地时间，否则日志里的时间是 UTC，看日志要减 8 小时
       - TZ=Asia/Shanghai
     volumes:
-      # 配置：挂载生效，改完 docker restart srs 即可，不需要 docker cp
+      # 配置，挂载生效，改完 docker restart srs 即可，不需要 docker cp
       - /opt/live/srs.conf:/usr/local/srs/conf/srs.conf:ro
-      # 网页目录：console.html、players 等页面，改完立即生效
+      # 网页目录，console.html，players 等页面，改完立即生效
       - /opt/live/web:/usr/local/srs/objs/nginx/html:rw
-      # 录制文件：SRS 在容器里写到 /records，宿主机上就是 /opt/live/records
-      # （2026-10-10 新增；放 /opt/live 下所以也走现有备份）—— 单独挂载是为了
-      # 让录制目录**不在网页根目录里**，避免录制文件被免登录直接下载。
+      # 录制文件，SRS 在容器里写入 /records，宿主机上就是 /opt/live/records
+      # 261010放 /opt/live 下所以也走现有备份，单独挂载是为了
+      # 让录制目录不在网页根目录里，避免录制文件被免登录直接下载。
       - /opt/live/records:/records:rw
     command: ["./objs/srs", "-c", "conf/srs.conf"]
     logging:
@@ -34,21 +34,21 @@ services:
     image: nginx:stable-alpine
     container_name: srs-nginx
     restart: unless-stopped
-    # 用 host 网络：nginx 与 SRS 同在宿主机上，可直接访问回环地址上的 API/网页端口，
+    # 用 host 网络，nginx 与 SRS 同在宿主机上，可直接访问回环地址上的 API/网页端口
     # 这样 SRS 的 API 和网页端口都可以只绑定回环地址，不必对整个局域网开放。
-    # 因此无需映射端口 —— 唯一对外入口由 nginx 自己监听（__WATCH_PORT__）。
+    # 因此无需映射端口，唯一对外入口由 nginx 自己监听，__WATCH_PORT__。
     network_mode: host
     environment:
       - TZ=Asia/Shanghai
     volumes:
       - /opt/live/nginx.conf:/etc/nginx/conf.d/default.conf:ro
       - /opt/live/web:/usr/share/nginx/html:ro
-      # 录制文件（只读）：录制目录不在网页根里，nginx 用单独的 location
-      # （要登录）把文件发出去，见 nginx.conf 的 /records/
+      # 录制文件，只读，录制目录不在网页根里，nginx 用单独的 location
+      #要登录，把文件发出去，见 nginx.conf 的 /records/
       - /opt/live/records:/opt/live/records:ro
-      # 注：以前还挂载过 /opt/live/.htpasswd（basic auth 回退），
-      # nginx 从 2026-10-07 起改用登录页+会话 Cookie，已于 2026-10-09 移除
-      # （这个挂载还带来"文件不存在时被 Docker 建成目录"的坑，见运维文档坑 18）。
+      # 注，以前还挂载过 /opt/live/.htpasswd，basic auth 回退
+      # nginx 从 261007改用登录页+会话 Cookie，已于 2026-10-09 移除
+      #该挂载还存在"文件不存在时被 Docker 创建为目录"的问题，见运维文档问题 18。
     depends_on:
       - srs
     logging:

@@ -1,30 +1,30 @@
 # -*- coding: utf-8 -*-
 """局域网直播统计模块。
 
-职责：按固定间隔采样 SRS 的本机 HTTP API，把"连续有推流"的一段时间
-统计成一场直播；场次结束时追加写入一行 JSON，便于长期留存与查询。
+职责，按固定间隔采样 SRS 的本机 HTTP API，把"连续有推流"的一段时间
+统计成一场直播。场次结束时追加写入一行 JSON，便于长期留存与查询。
 
-数据来源（SRS 自带 HTTP API，只监听 127.0.0.1，无需任何认证）：
+数据来源，SRS 自带 HTTP API，只监听 127.0.0.1，无需任何认证
   - GET http://127.0.0.1:__API_PORT__/api/v1/streams/
       存在某个 stream 的 publish.active 为真，即认为"正在推流"。
   - GET http://127.0.0.1:__API_PORT__/api/v1/clients/?count=99999
-      观看人数 = "type 里带 play 的客户端"（SRS 报的是 flv-play）。
-      ⚠️ 不能按"publish 为假"来数：那会把从机回源那条 rtmp-play 也算成观众
-      （2026-10-13 实测修正，见 _is_viewer_client）。
+      观看人数 = "type 里带 play 的客户端"，SRS 报的是 flv-play。
+注意，不能按"publish 为假"来数，那会把从机回源那条 rtmp-play 也算成观众
+      261013实测，修正，见 _is_viewer_client。
 
-对外主要接口：
-  - sample_once(fetch=None, now=None)  采样一次；fetch / now 可注入，便于离线自测
+对外主要接口
+  - sample_once(fetch=None, now=None)  采样一次。fetch / now 可注入，便于离线自测
   - start_recorder(interval=30)        启动后台守护线程，同进程内重复调用只起一个
-  - get_stats(limit=50)                读取当前场次、历史场次与汇总信息
+  - get_stats(limit=50)                读取当前场次，历史场次与汇总信息
   - ensure_stats_dir()                 确保统计目录存在
 
-落盘文件：
+落盘文件
   - /opt/live/stats/sessions.jsonl     已结束的场次，一行一场，追加写入
   - /opt/live/stats/current.json       正在进行的那一场的中间状态，用于重启后接着算
 
-安全约定：
-  - 本模块只读 SRS 的查询接口，绝不改动任何直播状态；
-  - 所有异常都在内部吞掉，统计模块不能把鉴权服务 / 控制服务搞挂；
+安全约定
+  - 本模块只读 SRS 的查询接口，绝不改动任何直播状态。
+  - 所有异常都在内部吞掉，统计模块不能把鉴权服务 / 控制服务搞挂。
   - 单次 HTTP 请求超时 5 秒，不做任何重试风暴。
 """
 
@@ -37,29 +37,29 @@ from datetime import datetime
 
 # ---------------------------------------------------------------- 顶层常量
 
-# SRS 本机 HTTP API 地址（只监听 127.0.0.1）
+# SRS 本机 HTTP API 地址，只监听 127.0.0.1
 SRS_API_BASE = "http://127.0.0.1:__API_PORT__/api/v1"
 STREAMS_URL = SRS_API_BASE + "/streams/"
 CLIENTS_URL = SRS_API_BASE + "/clients/?count=99999"
 
-# 单次请求超时（秒）；不重试
+# 单次请求超时，秒。不重试
 HTTP_TIMEOUT = 5
 
-# 统计文件位置（Linux 路径；这里用字符串拼接，避免 Windows 上 os.path.join 混入反斜杠）
+# 统计文件位置，Linux 路径。这里用字符串拼接，避免 Windows 上 os.path.join 混入反斜杠
 STATS_DIR = "/opt/live/stats"
 SESSIONS_FILE = STATS_DIR.rstrip("/") + "/sessions.jsonl"
 CURRENT_FILE = STATS_DIR.rstrip("/") + "/current.json"
 
-# ---- 从机（边缘节点）上报的观众统计（2026-10-13 新增）----
-# 从机每 60 秒把它那边的"这一场有多少人看、都是哪些设备"推过来（见 auth.py 的 /edge/stats）。
-# 为什么单独存：主机的场次边界是主机自己采样定的，从机的采样时刻和它不完全一致，
-# 硬塞进 sessions.jsonl 会让"一场直播"变成两条。所以这里存原始样本，
-# 展示/导出时再和主机的场次**对齐合并**（_merge_edge_sessions）。
+# ---- 从机，边缘节点，上报的观众统计----
+# 从机每 60 秒把它该处的"这一场有多少人看，都是哪些设备"推过来，见 auth.py 的 /edge/stats。
+# 为什么单独存，主机的场次边界是主机自己采样定的，从机的采样时刻和它不完全一致
+# 硬塞进 sessions.jsonl 会让"一场直播"变成两条。所以这里存原始样本
+# 展示/导出时再和主机的场次对齐合并，_merge_edge_sessions。
 EDGES_STATS_FILE = STATS_DIR.rstrip("/") + "/edges.jsonl"
-EDGE_STATS_MAX = 2000          # 最多保留多少条从机样本（超出只留最新的）
-EDGE_MERGE_TOLERANCE = 10 * 60  # 场次对齐容差：开始时间相差 10 分钟以内算同一场
-# 从机样本的"新鲜度"上限：超过这么久没再上报，就认为那台从机已经不推了，
-# 不再拿它去和主机场次对齐（见 read_edge_samples 的说明）
+EDGE_STATS_MAX = 2000          # 最多保留多少条从机样本，超出只留最新的
+EDGE_MERGE_TOLERANCE = 10 * 60  # 场次对齐容差，开始时间相差 10 分钟以内算同一场
+# 从机样本的"新鲜度"上限，超过这么久没再上报，就认为那台从机已经不推了
+# 不再拿它去和主机场次对齐，见 read_edge_samples 的说明
 EDGE_SAMPLE_MAX_AGE = 10 * 60
 
 # 采样间隔与文件保留上限
@@ -67,24 +67,24 @@ SAMPLE_INTERVAL = 30
 MAX_SESSIONS = 500
 KEEP_SESSIONS = 400
 
-# ---- 观看设备（2026-10-08 新增，"这一场都有哪些设备在看、各看了多久"）----
-# 怎么认出一台设备：**按访问地址**（一个房间一块黑板就是一个地址）。
-# 怎么知道它还在看：播放器每 3 秒会探一次"有没有在播"，那一下顺带记一笔。
-# 所以算出来的是"观看页开着多久"，不是"TCP 连接一刻不断多久"（页面上有说明）。
+# ---- 观看设备 261008"这一场都有哪些设备在看，各看了多久"----
+# 怎么认出一台设备，按访问地址，一个房间一块黑板就是一个地址。
+# 怎么知道它还在看，播放器每 3 秒会探一次"有没有在播"，该次探测同时记录一次。
+# 所以算出来的是"观看页开着多久"，不是"TCP 连接一刻不断多久"，页面上有说明。
 DEVICE_POLL_SECONDS = 3
-DEVICE_MEMORY_MAX = 500     # 内存里最多同时跟这么多台（超出就不记新的，防被刷爆）
-DEVICE_REPORT_MAX = 200     # 每场最多留这么多台（按"最近还在看"排序取前面这些）
+DEVICE_MEMORY_MAX = 500     # 内存里最多同时跟这么多台，超出就不记新的，防被请求过于频繁
+DEVICE_REPORT_MAX = 200     # 每场最多留这么多台，按"最近还在看"排序取前面这些
 
-# 上限的中文说明（会原样出现在 get_stats() 返回值的 limits 字段里）
+# 上限的中文说明，会原样出现在 get_stats() 返回值的 limits 字段里
 LIMITS = (
-    "已结束场次文件 sessions.jsonl 最多保留 500 场，超过后重写文件只留最新 400 场；"
-    "采样间隔固定 30 秒；同一时刻只保留 1 场进行中的直播（写入 current.json）。"
+    "已结束场次文件 sessions.jsonl 最多保留 500 场，超过后重写文件只留最新 400 场。"
+    "采样间隔固定 30 秒。同一时刻只保留 1 场进行中的直播，写入 current.json。"
 )
 
 # 内存状态与线程安全
-_LOCK = threading.RLock()          # 保护内存状态（Flask 是多线程的）
+_LOCK = threading.RLock()          # 保护内存状态，Flask 是多线程的
 _START_LOCK = threading.Lock()     # 保护 recorder 只能启动一次
-_current = None                    # 当前进行中的场次（内部字段以下划线开头）
+_current = None                    # 当前进行中的场次，内部字段以下划线开头
 _restored = False                  # 是否已尝试从 current.json 恢复过
 _recorder_started = False          # 后台线程是否已启动
 _recorder_thread = None            # 后台线程对象
@@ -96,7 +96,7 @@ def _resolve_paths():
     """按当前的 STATS_DIR 解析运行时路径。
 
     返回 (目录, sessions.jsonl 路径, current.json 路径)。
-    只要把模块级 STATS_DIR 指到别处（例如自测用的临时目录），
+    只要把模块级 STATS_DIR 指到别处，例如自测用的临时目录
     内部读写就会跟着走，无需修改其它常量。
     """
     base = STATS_DIR
@@ -112,7 +112,7 @@ def _resolve_paths():
 
 
 def ensure_stats_dir():
-    """确保统计目录存在；成功返回 True，失败返回 False（不抛异常）。"""
+    """确保统计目录存在。成功返回 True，失败返回 False，不抛异常。"""
     base, _sessions_path, _current_path = _resolve_paths()
     try:
         os.makedirs(base, exist_ok=True)
@@ -122,7 +122,7 @@ def ensure_stats_dir():
 
 
 def _read_json(path):
-    """读取一个 JSON 文件；任何异常都返回 None。"""
+    """读取一个 JSON 文件。任何异常都返回 None。"""
     try:
         with open(path, "r", encoding="utf-8") as handle:
             return json.load(handle)
@@ -131,7 +131,7 @@ def _read_json(path):
 
 
 def _write_json_atomic(path, payload):
-    """原子地写 JSON 文件（先写 .tmp 再替换）；失败返回 False。"""
+    """原子地写 JSON 文件，先写 .tmp 再替换。失败返回 False。"""
     tmp_path = path + ".tmp"
     try:
         ensure_stats_dir()
@@ -149,7 +149,7 @@ def _write_json_atomic(path, payload):
 
 
 def _fmt_time(ts):
-    """把 Unix 时间戳格式化为 YYYY-MM-DD HH:MM:SS（本地时间）。"""
+    """把 Unix 时间戳格式化为 YYYY-MM-DD HH:MM:SS，本地时间。"""
     try:
         return datetime.fromtimestamp(float(ts)).strftime("%Y-%m-%d %H:%M:%S")
     except Exception:
@@ -157,7 +157,7 @@ def _fmt_time(ts):
 
 
 def _now_seconds(now=None):
-    """把 now 参数归一化成 Unix 时间戳；now 可以是数字、可调用对象或 None。"""
+    """把 now 参数归一化成 Unix 时间戳。now 可以是数字，可调用对象或 None。"""
     if now is None:
         return time.time()
     if callable(now):
@@ -174,7 +174,7 @@ def _now_seconds(now=None):
 # ---------------------------------------------------------------- 取数
 
 def _fetch_json(url, timeout=HTTP_TIMEOUT):
-    """取一个 JSON 接口并解析；失败返回 None（不抛异常、不重试）。"""
+    """取一个 JSON 接口并解析。失败返回 None，不抛异常，不重试。"""
     try:
         request = urllib.request.Request(url, headers={"User-Agent": "live-stats/1.0"})
         with urllib.request.urlopen(request, timeout=timeout) as response:
@@ -185,7 +185,7 @@ def _fetch_json(url, timeout=HTTP_TIMEOUT):
 
 
 def _safe_fetch(fetch, url):
-    """调用注入的取数函数；任何异常都转成 None。"""
+    """调用注入的取数函数。任何异常都转成 None。"""
     try:
         return fetch(url)
     except Exception:
@@ -193,7 +193,7 @@ def _safe_fetch(fetch, url):
 
 
 def _active_stream_name(streams_payload):
-    """从 streams 接口的返回里找出正在推流的流名；没有推流返回 None。"""
+    """从 streams 接口的返回里找出正在推流的流名。没有推流返回 None。"""
     if not isinstance(streams_payload, dict):
         return None
     streams = streams_payload.get("streams")
@@ -217,12 +217,12 @@ def _active_stream_name(streams_payload):
 def _is_viewer_client(client):
     """这个客户端算不算"一个观众"。
 
-    ⚠️ 2026-10-13 实测修正：原来写的是"`publish` 为假的都算观众" —— 那会把
-    **从机回源那条连接（`rtmp-play`）也算成一个观众**（从机一接入就凭空多 1 人）。
-    而且 `publish` 字段在观看客户端上通常是**不存在**的（不是 False）。
-    正确口径与 edge agent 保持一致：
-        * type 里带 `play` 的才算观看（SRS 报的是 `flv-play`）；
-        * `rtmp-play` 排除 —— 那是从机来拉流，不是人。
+注意，261013实测，修正，原来写的是"`publish` 为假的都算观众"，那会把
+    从机回源那条连接，`rtmp-play`，也算成一个观众，从机一接入就凭空多 1 人。
+    而且 `publish` 字段在观看客户端上通常是不存在的，不是 False。
+    正确口径与 edge agent 保持一致
+        * type 里带 `play` 的才算观看，SRS 报的是 `flv-play`。
+        * `rtmp-play` 排除，那是从机来拉流，不是人。
     """
     if not isinstance(client, dict):
         return False
@@ -231,7 +231,7 @@ def _is_viewer_client(client):
 
 
 def _viewer_count(clients_payload):
-    """从 clients 接口的返回里统计观看人数（口径见 _is_viewer_client）。"""
+    """从 clients 接口的返回里统计观看人数，口径见 _is_viewer_client。"""
     if not isinstance(clients_payload, dict):
         return 0
     clients = clients_payload.get("clients")
@@ -253,13 +253,13 @@ def _new_session(stream_name, ts):
         "samples": 0,
         "_viewers_sum": 0,
         "_last_ts": float(ts),
-        # 这一场见过的设备：地址 -> {"first": 首次时间, "last": 最后一次时间, "hits": 探测次数}
+        # 这一场见过的设备，地址 -> {"first": 首次时间, "last": 最后一次时间, "hits": 探测次数}
         "_devices": {},
     }
 
 
 def _device_rows(devices):
-    """把内存里的设备表转成对外格式（按"最近还在看"排序，最新的在前）。"""
+    """把内存里的设备表转成对外格式，按"最近还在看"排序，最新的在前。"""
     rows = []
     for ip, entry in (devices or {}).items():
         if not isinstance(entry, dict):
@@ -290,12 +290,12 @@ def _device_rows(devices):
 def touch_device(ip, stream=None, now=None):
     """记一笔"这台设备还在看"。
 
-    由 auth.py 的 /streamstatus 每次被探测时调用（播放器每 3 秒一次）。
+    由 auth.py 的 /streamstatus 每次被探测时调用，播放器每 3 秒一次。
     返回 True 表示记上了。
 
-    这里有个细节：采样器每 30 秒才跑一次，所以"刚开播的前 30 秒"它还没发现。
-    如果这期间已经有人在看了，就**由这次探测顺手把这一场开起来** ——
-    否则会把最早那批观众漏掉（他们看的正是开头那一段）。
+    这里有个细节，采样器每 30 秒才执行一次，所以"刚开播的前 30 秒"它还没发现。
+    如果这期间已经有人在看了，就由这次探测一并把这一场开起来
+    否则会把最早那批观众漏掉，他们看的正是开头那一段。
     探测能走到这里，说明 auth.py 已经确认"这个流真的在播"。
     """
     if not ip:
@@ -307,7 +307,7 @@ def touch_device(ip, stream=None, now=None):
         if _current is None:
             _current = _new_session(stream or "unknown", ts)
             _write_current_locked()
-        # 有人看的流和场上正在推的流对不上就不算（正常情况下只有一个流）
+        # 有人看的流和场上正在推的流对不上就不算，正常情况下只有一个流
         if stream and _current.get("stream") and stream != _current.get("stream"):
             return False
         devices = _current.setdefault("_devices", {})
@@ -323,7 +323,7 @@ def touch_device(ip, stream=None, now=None):
 
 
 def _public_session(session, now_ts=None):
-    """把内部场次状态转成对外字段（去掉下划线开头的内部字段）。"""
+    """把内部场次状态转成对外字段，去掉下划线开头的内部字段。"""
     if not session:
         return None
     start_unix = float(session.get("start_unix") or 0.0)
@@ -348,13 +348,13 @@ def _public_session(session, now_ts=None):
 
 
 def _write_current_locked():
-    """把当前场次（或 null）写入 current.json，供服务重启后接着算。"""
+    """把当前场次，或 null，写入 current.json，供服务重启后接着算。"""
     _base, _sessions_path, current_path = _resolve_paths()
     _write_json_atomic(current_path, _current)
 
 
 def _restore_current_locked(ts):
-    """首次采样时尝试从 current.json 恢复未结束的场次（只做一次）。"""
+    """首次采样时尝试从 current.json 恢复未结束的场次，只做一次。"""
     global _current, _restored
     if _restored:
         return
@@ -371,12 +371,12 @@ def _restore_current_locked(ts):
         start_unix = float(data.get("start_unix") or 0.0)
     except (TypeError, ValueError):
         return
-    # 开始时间必须存在、且在合理范围内（不能是未来很久的时间点）
+    # 开始时间必须存在，且在合理范围内，不能是未来很久的时间点
     if start_unix <= 0 or start_unix > float(ts) + 60:
         return
     samples = int(data.get("samples") or 0)
     avg = float(data.get("avg_viewers") or 0.0)
-    # 设备表也要接着算：服务重启后不该把"谁在看"整段丢掉
+    # 设备表也要接着算，服务重启后不该把"谁在看"整段丢弃
     devices = data.get("_devices")
     if not isinstance(devices, dict):
         devices = {}
@@ -423,7 +423,7 @@ def _update_session_locked(stream_name, viewers, ts):
 
 
 def _read_sessions():
-    """读取 sessions.jsonl，返回按写入顺序排列的场次列表（坏行直接跳过）。"""
+    """读取 sessions.jsonl，返回按写入顺序排列的场次列表，坏行直接跳过。"""
     _base, sessions_path, _current_path = _resolve_paths()
     try:
         with open(sessions_path, "r", encoding="utf-8") as handle:
@@ -445,9 +445,9 @@ def _read_sessions():
 
 
 def _enforce_limits():
-    """把 sessions.jsonl 限制在 MAX_SESSIONS 行以内；超限时只留最新 KEEP_SESSIONS 场。
+    """把 sessions.jsonl 限制在 MAX_SESSIONS 行以内。超限时只留最新 KEEP_SESSIONS 场。
 
-    返回重写后文件里的场次数（无文件时返回 0）。
+    返回重写后文件里的场次数，无文件时返回 0。
     """
     _base, sessions_path, _current_path = _resolve_paths()
     try:
@@ -489,7 +489,7 @@ def _append_session(record):
 
 
 def _close_session_locked(ts):
-    """结束当前场次：计算汇总字段、落盘、清空当前状态。返回场次字典或 None。"""
+    """结束当前场次，计算汇总字段，落盘，清空当前状态。返回场次字典或 None。"""
     global _current
     session = _current
     _current = None
@@ -510,7 +510,7 @@ def _close_session_locked(ts):
         "avg_viewers": avg,
         "samples": samples,
     }
-    # 这一场的设备清单（谁在看、各看了多久）一并落盘，供以后按场导出
+    # 这一场的设备清单，谁在看，各看了多久，一并落盘，供以后按场导出
     rows, dropped = _device_rows(session.get("_devices"))
     record["devices"] = rows
     if dropped:
@@ -523,19 +523,19 @@ def _close_session_locked(ts):
 # ---------------------------------------------------------------- 对外接口
 
 def sample_once(fetch=None, now=None):
-    """采样一次：读取推流状态与观看人数，维护"场次"状态机。
+    """采样一次，读取推流状态与观看人数，维护"场次"状态机。
 
-    参数：
-      fetch  取数函数，签名 fetch(url) -> dict 或 None；默认内部 _fetch_json。
+    参数
+      fetch  取数函数，签名 fetch(url) -> dict 或 None。默认内部 _fetch_json。
              便于离线自测时注入假数据。
-      now    当前时间，可以是 Unix 时间戳或返回时间戳的可调用对象；
+      now    当前时间，可以是 Unix 时间戳或返回时间戳的可调用对象。
              默认 time.time()。
 
-    返回：
+    返回
       {"ok": 是否成功取到数据, "active": 推流名或 None, "viewers": 观看人数,
        "opened": 是否新开一场, "closed": 刚结束的场次字典或 None}
 
-    任何接口拿不到数据时安全返回（ok 为 False），不抛异常、不改动已有状态。
+    任何接口拿不到数据时安全返回，ok 为 False，不抛异常，不改动已有状态。
     """
     global _current
     fetch_fn = fetch if fetch is not None else _fetch_json
@@ -544,7 +544,7 @@ def sample_once(fetch=None, now=None):
     streams_payload = _safe_fetch(fetch_fn, STREAMS_URL)
     clients_payload = _safe_fetch(fetch_fn, CLIENTS_URL)
     if not isinstance(streams_payload, dict) or not isinstance(clients_payload, dict):
-        # SRS 不可达或返回异常：直接返回，保持已有场次状态不变
+        # SRS 不可达或返回异常，直接返回，保持已有场次状态不变
         return {"ok": False, "active": None, "viewers": 0, "opened": False, "closed": None}
 
     active_stream = _active_stream_name(streams_payload)
@@ -555,11 +555,11 @@ def sample_once(fetch=None, now=None):
         closed = None
         opened = False
         if active_stream is None:
-            # 没有推流但当前有场次：结束这一场
+            # 没有推流但当前有场次，结束这一场
             if _current is not None:
                 closed = _close_session_locked(ts)
         else:
-            # 有推流但没有当前场次：开一场
+            # 有推流但没有当前场次，开一场
             if _current is None:
                 _current = _new_session(active_stream, ts)
                 opened = True
@@ -576,7 +576,7 @@ def sample_once(fetch=None, now=None):
 
 
 def _recorder_loop(interval):
-    """后台采样循环：任何异常都吞掉并继续，绝不让统计影响其它服务。"""
+    """后台采样循环，任何异常都吞掉并继续，绝不让统计影响其它服务。"""
     while True:
         try:
             ensure_stats_dir()
@@ -592,7 +592,7 @@ def _recorder_loop(interval):
 def start_recorder(interval=SAMPLE_INTERVAL):
     """启动后台守护线程循环采样。
 
-    同一个进程里重复调用只会起一个线程（用模块级标志 + 锁保护）。
+    同一个进程里重复调用只会起一个线程，用模块级标志 + 锁保护。
     返回 True 表示本次真的启动了线程，False 表示之前已经启动过。
     """
     global _recorder_started, _recorder_thread
@@ -618,12 +618,12 @@ def start_recorder(interval=SAMPLE_INTERVAL):
 
 
 def record_edge_sample(line, ip, payload):
-    """记一条从机上报的观众统计（auth.py 的 /edge/stats 调它）。
+    """记一条从机上报的观众统计，auth.py 的 /edge/stats 调它。
 
-    同一条"场次"反复上报时**只更新不追加**（按 从机IP + 流名 + 场次开始时间 去重），
+    同一条"场次"反复上报时只更新不追加，按 从机IP + 流名 + 场次开始时间 去重
     否则从机每 60 秒一条，文件很快就爆了。
     """
-    # 2026-10-25：line 允许为空（线路号是可选的，认机器靠 ip）。只要求 ip。
+    # 261025，line 允许为空，线路号是可选的，认机器靠 ip。只要求 ip。
     if not ip or not isinstance(payload, dict):
         return False
     if not line:
@@ -673,13 +673,13 @@ def record_edge_sample(line, ip, payload):
 
 
 def read_edge_samples(max_age=None):
-    """读全部从机样本（按场次开始时间排序）。
+    """读全部从机样本，按场次开始时间排序。
 
-    max_age：只保留"最近这么多秒内还上报过"的样本（None = 全都要）。
-    为什么要这个（2026-10-15 实测）：从机的 agent 曾经**不会给场次收尾** ——
+    max_age，只保留"最近这么多秒内还上报过"的样本，None = 全都要。
+    为什么要这个 261015实测，从机的 agent 曾经不会给场次收尾
     没人看了它也不复位，于是每 60 秒都在覆盖同一条记录，start 永远停在几天前那次。
-    这样的样本拿到主机来对齐（容差 10 分钟）永远对不上，从机的观众就永远不显示。
-    所以这里按 reported_at 过滤掉**早已停止上报**的样本：只认真实还在推的那一份。
+    这样的样本拿到主机来对齐，容差 10 分钟，永远对不上，从机的观众就永远不显示。
+    所以这里按 reported_at 过滤掉早已停止上报的样本，只认真实还在推的那一份。
     """
     out = []
     if not os.path.isfile(EDGES_STATS_FILE):
@@ -705,7 +705,7 @@ def read_edge_samples(max_age=None):
             fresh = []
             for rec in out:
                 ts = _report_unix(rec)
-                # 解析不出上报时间的，保守留着（老数据可能没这个字段）
+                # 解析不出上报时间的，保守留着，老数据可能没这个字段
                 if ts and ts < cutoff:
                     continue
                 fresh.append(rec)
@@ -715,7 +715,7 @@ def read_edge_samples(max_age=None):
 
 
 def _report_unix(rec):
-    """取一条从机样本的"上报时间"（unix 秒）；解析不出来返回 0。"""
+    """取一条从机样本的"上报时间"，unix 秒。解析不出来返回 0。"""
     if not isinstance(rec, dict):
         return 0.0
     text = str(rec.get("reported_at") or "").strip()
@@ -730,12 +730,12 @@ def _report_unix(rec):
 
 
 def _session_start_unix(session):
-    """取一个场次的开始时间（unix 秒）。
+    """取一个场次的开始时间，unix 秒。
 
-    ⚠️ 实测（2026-10-13）：主机的 sessions.jsonl 里**只有格式化的 start 字符串**，
-    没有 start_unix 字段 —— 一开始按"两边都有 start_unix"去匹配，结果一场都并不上。
-    所以这里统一**解析字符串**（和从机上报的格式一致：YYYY-mm-dd HH:MM:SS，
-    两边都是各自机器上的本地时间，同一套 code 解析出来可直接比）。
+注意，实测，主机的 sessions.jsonl 里只有格式化的 start 字符串
+    没有 start_unix 字段，一开始按"两边都有 start_unix"去匹配，结果一场都并不上。
+    所以这里统一解析字符串，和从机上报的格式一致，YYYY-mm-dd HH:MM:SS
+    两边都是各自机器上的本地时间，同一套 code 解析出来可直接比。
     """
     if not isinstance(session, dict):
         return 0.0
@@ -757,7 +757,7 @@ def _session_start_unix(session):
 
 
 def _edge_ips():
-    """所有登记过的从机 IP（从机自己的探测/回源不算观众）。读不到就返回空集合。"""
+    """所有登记过的从机 IP，从机自己的探测/回源不算观众。读不到就返回空集合。"""
     try:
         path = os.path.join(os.path.dirname(STATS_DIR.rstrip("/")), "edges.json")
         with open(path, "r", encoding="utf-8") as fh:
@@ -770,9 +770,9 @@ def _edge_ips():
 def _session_span(session):
     """取一个场次的 (开始unix, 结束unix)。结束时间拿不到就用 start+seconds，再不行用"现在"。
 
-    2026-10-25：从机那边一场的"开始"是**它的第一个观众进来**的时间，可能比主机开场晚
-    十几分钟甚至更久（实测：主机 18:53 开场，区域节点从机 19:45 才有第一个观众）。
-    所以不能再按"开始时间相差 10 分钟"对齐，改成按**时间段是否重叠**对齐。
+    261025，从机该处一场的"开始"是它的第一个观众进来的时间，可能比主机开场晚
+    十几分钟甚至更久，实测，主机 18:53 开场，区域节点从机 19:45 才有第一个观众。
+    所以不能再按"开始时间相差 10 分钟"对齐，改成按时间段是否重叠对齐。
     """
     st = _session_start_unix(session)
     if not st:
@@ -792,9 +792,9 @@ def _session_span(session):
         except Exception:
             en = 0.0
     if not en:
-        # 从机样本如果没给 seconds（比如只采样了 1 次的短场次），**不能**当成"到现在为止" ——
+        # 从机样本如果没给 seconds，比如只采样了 1 次的短场次，不能当成"到现在为止"
         # 否则过去的一条样本会跟之后每一个新场次都算"重叠"，把它的峰值挂到所有短场次上。
-        # 这里给从机一个保守的默认时长（60 秒）。
+        # 这里给从机一个保守的默认时长，60 秒。
         en = (st + 60) if session.get("ip") else time.time()
     return st, en
 
@@ -803,13 +803,13 @@ def _merge_edges_into(session, samples):
     """把从机样本里属于这一场的部分挂到 session 上。
 
     返回 {"edges": [...], "edge_peak_sum": N, "device_count": N, "devices": [...]}
-    （没有任何匹配时返回 None）。
+，没有任何匹配时返回 None。
 
-    为什么抽成一个函数：**进行中的那一场也要能合并**。
-    2026-10-15 用户报"从机观看的用户没有显示在列表里" —— 原来只有
-    _merge_edge_sessions（只处理**已结束**的 sessions.jsonl），而控制台「观看统计」
-    页签在直播进行中看的是 current；从机的数据要等这场结束才出现，等于直播期间看不到。
-    现在进行中 / 已结束走同一套合并规则（同一路流 + 开始时间相差 10 分钟以内）。
+    为什么抽成一个函数，进行中的那一场也要能合并。
+    261015"从机观看的用户没有显示在列表里"，原来只有
+    _merge_edge_sessions，只处理已结束的 sessions.jsonl，而控制台观看统计
+    页签在直播进行中看的是 current。从机的数据要等这场结束才出现，等于直播期间看不到。
+    现在进行中 / 已结束走同一套合并规则，同一路流 + 开始时间相差 10 分钟以内。
     """
     if not isinstance(session, dict) or not samples:
         return None
@@ -819,9 +819,9 @@ def _merge_edges_into(session, samples):
     for rec in samples:
         if s_start:
             r_start, r_end = _session_span(rec)
-            # 2026-10-25 修：按"时间段是否重叠"对齐，而不是"开始时间相差不超过 10 分钟"。
-            # 原因：从机的场次是从它第一个观众进来看起，可能比主机开场晚很多
-            # （实测 18:53 开场、19:45 才有第一个观众），按开始时间对齐会把整场漏掉。
+            # 261025修，按"时间段是否重叠"对齐，而不是"开始时间相差不超过 10 分钟"。
+            # 原因，从机的场次是从它第一个观众进来看起，可能比主机开场晚很多
+            #实测 18:53 开场，19:45 才有第一个观众，按开始时间对齐会把整场漏掉。
             # 这里保留 60 秒的余量，容忍两台机器的时钟误差。
             if not r_start:
                 continue
@@ -840,9 +840,9 @@ def _merge_edges_into(session, samples):
     if not edges:
         return None
 
-    # 同一台从机可能有多条样本（改了名字、或一段时间断过又连上），
-    # 按 IP 合并成一行：峰值取最大、名字取最后那条、设备去重。
-    # （2026-10-25：不合并的话列表里会出现"高区域节点 ×3"这种重复行，峰值还会被加总成 9）
+    # 同一台从机可能有多条样本，改了名字，或一段时间断过又连上
+    # 按 IP 合并成一行，峰值取最大，名字取最后那条，设备去重。
+    # 261025不合并的话列表里会出现"高区域节点 ×3"这种重复行，峰值还会被加总成 9
     by_ip = {}
     for e in edges:
         ip = e.get("ip") or ""
@@ -864,11 +864,11 @@ def _merge_edges_into(session, samples):
                 cur["devices"].append(d)
     edges = list(by_ip.values())
 
-    # 设备按 IP 去重（主机自己的 + 各从机的），每台标注它来自哪条线路
-    # （从机的设备标成 "线路 N"，主机的设备没有 line 字段 = 本机）
+    # 设备按 IP 去重，主机自己的 + 各从机的，每台标注它来自哪条线路
+    #从机的设备标成 "线路 N"，主机的设备没有 line 字段 = 本机
     #
-    # 2026-10-26 修：主机的设备表里会把"从机自己的 IP"也算进来（从机 nginx 会把观众的
-    # /streamstatus 探测转发到主机）。从机不是观众，这里剔掉，否则设备台数虚高/对不上。
+    # 261026修，主机的设备表里会把"从机自己的 IP"也算进来，从机 nginx 会把观众的
+    # /streamstatus 探测转发到主机。从机不是观众，这里剔掉，否则设备台数虚高/对不上。
     edge_ips = set(str(s.get("ip") or "") for s in samples if isinstance(s, dict))
     edge_ips |= _edge_ips()
     ips = set()
@@ -889,8 +889,8 @@ def _merge_edges_into(session, samples):
             item = dict(d)
             item["line"] = e.get("line")
             item["line_name"] = e.get("name") or ""
-            # 从机上报的是 first/last/hits（和主机内部格式一样），这里补一个
-            # seconds（= last - first）好让设备明细表直接显示"看了多久"
+            # 从机上报的是 first/last/hits，和主机内部格式一样，这里补一个
+            # seconds，= last - first，好让设备明细表直接显示"看了多久"
             if "seconds" not in item:
                 try:
                     f = time.mktime(time.strptime(str(item.get("first"))[:19], "%Y-%m-%d %H:%M:%S"))
@@ -908,21 +908,21 @@ def _merge_edges_into(session, samples):
 
 
 def _merge_edge_sessions(sessions):
-    """把从机样本对齐到主机的场次上（用户要求：从机的观众要算进主机、导出也要体现）。
+    """把从机样本对齐到主机的场次上，从机的观众要算进主机，导出也要体现。
 
-    怎么对齐：**同一路流 + 场次开始时间相差 10 分钟以内**算同一场。
-    （主机的场次开始时间由主机采样决定，从机的是从机自己首见观众的时间，
-      两者差个几十秒到几分钟很正常。用"开始时间 + 流名"是这里最稳的钥匙。）
+    怎么对齐，同一路流 + 场次开始时间相差 10 分钟以内算同一场。
+，主机的场次开始时间由主机采样决定，从机的是从机自己首见观众的时间
+      两者差个几十秒到几分钟很正常。用"开始时间 + 流名"是这里最稳的钥匙。
 
-    合并结果写在场次的 `edges` 字段里：
+    合并结果写在场次的 `edges` 字段里
         [{"line","name","ip","peak_viewers","avg_viewers","devices":[...]}, ...]
-    并给出 `edge_peak_sum`（各从机峰值之和），主机自己的 peak_viewers 不变。
+    并给出 `edge_peak_sum`，各从机峰值之和，主机自己的 peak_viewers 不变。
     返回 (session_start -> [edge...]) 的字典，供导出用。
     """
-    # 2026-10-25 修：历史场次合并**不能**按"上报新鲜度"过滤。
-    # 原来这里传了 max_age=EDGE_SAMPLE_MAX_AGE（10 分钟），导致直播结束十几分钟后
-    # 再看「观看统计」/导出，从机的数据已经被当成"过期"全部丢掉（用户报"导出的内容里
-    # 没有从机的观看数据"就是这个原因）。进行中的那一场才需要新鲜度过滤。
+    # 261025修，历史场次合并不能按"上报新鲜度"过滤。
+    # 原来这里传了 max_age=EDGE_SAMPLE_MAX_AGE，10 分钟，导致直播结束十几分钟后
+    # 再看观看统计/导出，从机的数据已经被当成"过期"全部丢弃，原问题，"导出的内容里
+    # 没有从机的观看数据"就是这个原因。进行中的那一场才需要新鲜度过滤。
     samples = read_edge_samples()
     by_start = {}
     if not samples:
@@ -942,14 +942,14 @@ def _merge_edge_sessions(sessions):
             continue
         s["edges"] = merged["edges"]
         s["edge_peak_sum"] = merged["edge_peak_sum"]
-        # 2026-10-25：历史场次也要给一个"合计最高"（主机 + 各从机），
+        # 261025，历史场次也要给一个"合计最高"，主机 + 各从机
         # 否则列表/导出里只显示主机自己那 1 个人，和现场看到的几十人对不上。
         try:
             s["peak_viewers_all"] = int(s.get("peak_viewers") or 0) + int(merged.get("edge_peak_sum") or 0)
         except (TypeError, ValueError):
             pass
-        # 注意：设备台数要**合并后**的数字。get_stats() 后面会把 sessions 里的
-        # devices 明细摘掉（接口太大），那时它是按"剩余 devices 条数"重算台数的 ——
+        # 注意，设备台数要合并后的数字。get_stats() 后面会把 sessions 里的
+        # devices 明细摘掉，接口太大，那时它是按"剩余 devices 条数"重算台数的
         # 所以这里必须把明细一起换掉，否则台数会被打回主机自己的数量。
         s["devices"] = merged["devices"]
         s["device_count"] = merged["device_count"]
@@ -957,7 +957,7 @@ def _merge_edge_sessions(sessions):
 
 
 def _session_end_unix(record):
-    """取一个场次的结束时间（unix 秒）；拿不到就用 start+seconds。"""
+    """取一个场次的结束时间，unix 秒。拿不到就用 start+seconds。"""
     raw = record.get("end") if isinstance(record, dict) else None
     if raw:
         try:
@@ -973,18 +973,18 @@ def _session_end_unix(record):
         return st
 
 
-# 推流端抖断（OBS/网络断了又重连）会在一场直播里切出好几段"场次"。
-# 2026-11-25 实测：一场 18:45–20:52 的大型直播被切成 6 段，
-# 每段只能并到部分从机样本 → 峰值显示 51，而实际各线路峰值合计 118。
-# 处理：**只在展示/导出时**把"同一路流、间隔 ≤10 分钟"的相邻场次并成一场（不改文件）。
+# 推流端抖断，OBS/网络断了又重连，会在一场直播里切出好几段"场次"。
+# 261125实测，一场 18:45–20:52 的大型直播被切成 6 段
+# 每段只能并到部分从机样本，峰值显示 51，而实际各线路峰值合计 118。
+# 处理，只在展示/导出时把"同一路流，间隔 ≤10 分钟"的相邻场次并成一场，不改文件。
 SESSION_MERGE_GAP_SEC = 10 * 60
 
 
 def _merge_adjacent_sessions(sessions):
-    """把碎片场次并成一场（同流 + 间隔不超过 SESSION_MERGE_GAP_SEC）。
+    """把碎片场次并成一场，同流 + 间隔不超过 SESSION_MERGE_GAP_SEC。
 
-    合并规则：起点取第一段、终点取最后一段、时长按墙钟（end-start）、
-    采样数相加、峰值取最大、设备按 IP 去重（各取较大时长/累加次数）。
+    合并规则，起点取第一段，终点取最后一段，时长按墙钟，end-start
+    采样数相加，峰值取最大，设备按 IP 去重，各取较大时长/累加次数。
     """
     out = []
     for rec in sessions:
@@ -1044,29 +1044,29 @@ def _merge_adjacent_sessions(sessions):
 def get_stats(limit=50):
     """读取统计结果。
 
-    返回：
+    返回
       {"ok": True,
        "current": 当前进行中的场次或 None,
-       "sessions": 已结束场次，最新在前，最多 limit 条（limit <= 0 表示不限）,
+       "sessions": 已结束场次，最新在前，最多 limit 条，limit <= 0 表示不限，,
        "totals": {"count": 已结束总场次, "peak": 历史最高同时在线, "last_end": 最近结束时间},
        "limits": LIMITS}
     """
     with _LOCK:
         current = _public_session(_current)
         current_peak = int(_current.get("peak_viewers") or 0) if _current else 0
-        # 进行中这一场的设备表也拿出来：从机的观众要**当场**并进来
-        # （2026-10-15 用户报"从机观看的用户没有显示在列表里"）
+        # 进行中这一场的设备表也拿出来，从机的观众要当场并进来
+        # 261015从机观看的用户没有显示在列表里
         current_view = None
         if _current is not None:
             rows, _dropped = _device_rows(_current.get("_devices"))
-            # 注意键名要用 "devices" —— _merge_edges_into 就是按 devices 去重的
+            # 注意键名要用 "devices"，_merge_edges_into 就是按 devices 去重的
             current_view = {
                 "start": _current.get("start"),
                 "stream": _current.get("stream"),
                 "devices": rows,
             }
 
-    # 合并从机样本（读文件 + 解析，不持锁做，别拖住采样线程）
+    # 合并从机样本，读文件 + 解析，不持锁做，别拖住采样线程
     if current_view is not None:
         try:
             merged = _merge_edges_into(current_view, read_edge_samples(max_age=EDGE_SAMPLE_MAX_AGE))
@@ -1076,26 +1076,26 @@ def get_stats(limit=50):
             current["edges"] = merged["edges"]
             current["edge_peak_sum"] = merged["edge_peak_sum"]
             current["device_count"] = merged["device_count"]
-            # 从机观众也算进"这一场来了多少人"：在线人数对不上的时候，
-            # 至少峰值要把从机那份加进去（主机自己的 peak_viewers 保持不变，
-            # 这样"主机峰值"和"各线路峰值之和"两个数都还看得出）
+            # 从机观众也算进"这一场来了多少人"，在线人数对不上的时候
+            # 至少峰值要把从机那份加进去，主机自己的 peak_viewers 保持不变
+            # 这样"主机峰值"和"各线路峰值之和"两个数都还看得出
             current["peak_viewers_all"] = int(current.get("peak_viewers") or 0) + merged["edge_peak_sum"]
 
     sessions = _read_sessions()
-    # 2026-11-26：先把"推流端抖断"切出来的碎片场次并回一场（只在展示/导出时合并）
+    # 261126，先把"推流端抖断"切出来的碎片场次并回一场，只在展示/导出时合并
     sessions = _merge_adjacent_sessions(sessions)
     total_count = len(sessions)
     last_end = sessions[-1].get("end") if sessions else None
 
-    peak = current_peak   # 先记主机自己的峰值，合并完从机后再更新（见下方）
+    peak = current_peak   # 先记主机自己的峰值，合并完从机后再更新，见下方
 
     try:
         count_limit = int(limit)
     except (TypeError, ValueError):
         count_limit = 50
-    # 2026-10-25：先合并从机数据、再剔空场次，最后才截 limit。
-    # 顺序很重要：先截 limit 会被一串 30 秒的空场次占满名额，真正的长场次反而被截掉
-    # （用户就是因此"在控制台找不到刚才那场"）。
+    # 261025，先合并从机数据，再剔空场次，最后才截 limit。
+    # 顺序很重要，先截 limit 会被一串 30 秒的空场次占满名额，真正的长场次反而被截掉
+    #用户就是因此"在控制台找不到刚才那场"。
     sessions = list(reversed(sessions))
     try:
         _merge_edge_sessions(sessions)
@@ -1107,7 +1107,7 @@ def get_stats(limit=50):
                     and (s.get("peak_viewers") or 0) == 0
                     and (s.get("seconds") or 0) < 120)]
 
-    # 2026-11-26：历史峰值要算上从机（用户报"实时监控里的历史峰值只显示本机缓存人数"）。
+    # 261126，历史峰值要算上从机，实时监控里的历史峰值只显示本机缓存人数。
     # 口径 = 各场次"主机峰值 + 各从机峰值之和"里的最大值，也就是真实同时在线人数的上限。
     for item in sessions:
         try:
@@ -1126,8 +1126,8 @@ def get_stats(limit=50):
     if count_limit > 0:
         sessions = sessions[:count_limit]
 
-    # 列表里只带"这一场有几台设备"，**不带明细** —— 明细按需再取（见
-    # get_session_devices），否则 500 场 × 上百台设备会把接口撑爆。
+    # 列表里只带"这一场有几台设备"，不带明细，明细按需再取，见
+    # get_session_devices，否则 500 场 × 上百台设备会把接口超出接口容量。
     for item in sessions:
         if not isinstance(item, dict):
             continue
@@ -1149,12 +1149,12 @@ def get_stats(limit=50):
 
 
 def get_session_devices(start, stream=None):
-    """取"某一场都有哪些设备在看、各看了多久"。
+    """取"某一场都有哪些设备在看，各看了多久"。
 
-    start 用场次的开始时间当钥匙（页面上就是这么拿到的），必须完全一致。
-    进行中的那一场也能取（看到的是"到目前为止"）。
+    start 用场次的开始时间当钥匙，页面上就是这么拿到的，必须完全一致。
+    进行中的那一场也能取，看到的是"到目前为止"。
 
-    返回：
+    返回
       {"ok": True, "live": 是否进行中, "session": {...}, "devices": [...],
        "dropped": 超过上限被略过的台数, "note": 说明文字}
     """
@@ -1162,16 +1162,16 @@ def get_session_devices(start, stream=None):
         return {"ok": False, "message": "缺少场次开始时间"}
 
     def _with_edges(session, base_devices, extra):
-        """把从机的设备并进这一场的设备清单（进行中 / 已结束都用它）。
+        """把从机的设备并进这一场的设备清单，进行中 / 已结束都用它。
 
-        从机设备的格式和主机一样（ip/first/last/hits），只是多一个 line 标注；
-        去重按 ip（主机看到的从机设备是"从机那一台机器"，从机自己看到的是真人
-        设备，正常情况下不会重）。
+        从机设备的格式和主机一样，ip/first/last/hits，只是多一个 line 标注。
+        去重按 ip，主机看到的从机设备是"从机那一台机器"，从机自己看到的是真人
+        设备，正常情况下不会重。
         """
         devices = list(base_devices or [])
         try:
-            # 2026-10-26：历史场次的设备明细也要能看（原来带 10 分钟新鲜度，
-            # 直播结束一会儿再点"设备"就空了），这里取全部样本。
+            # 261026，历史场次的设备明细也要能看，原来带 10 分钟新鲜度
+            # 直播结束一会儿再点"设备"就空了，这里取全部样本。
             merged = _merge_edges_into(dict(session, devices=devices),
                                        read_edge_samples())
         except Exception:
@@ -1198,7 +1198,7 @@ def get_session_devices(start, stream=None):
                 "session": public,
                 "devices": all_rows,
                 "dropped": dropped,
-                "note": "这一场还在进行中，看到的是到目前为止的情况（已含各从机/线路的设备）。",
+                "note": "这一场还在进行中，看到的是到目前为止的情况，已含各从机/线路的设备。",
             }
 
     for record in reversed(_read_sessions()):
@@ -1212,7 +1212,7 @@ def get_session_devices(start, stream=None):
         all_rows, _extra = _with_edges(record, devices, None)
         note = ""
         if not all_rows:
-            note = ("这一场没有设备记录：可能是记录这个功能上线之前的老数据，"
+            note = ("这一场没有设备记录，可能是记录这个功能上线之前的老数据，"
                     "或者那一场根本没有人打开观看页。")
         return {
             "ok": True,
@@ -1232,15 +1232,15 @@ def get_session_devices(start, stream=None):
             "note": note,
         }
 
-    return {"ok": False, "message": "没有找到这一场（可能已经超出保留上限被清理掉了）"}
+    return {"ok": False, "message": "未找到该场次，可能已超出保留上限被清理，"}
 
 
 # ---------------------------------------------------------------- 离线自测
 
 if __name__ == "__main__":
-    # 自测：注入假 fetch，不联网、不写真实路径。
+    # 自测，注入假 fetch，不联网，不写真实路径。
     def _pick_selftest_dir():
-        """优先用 /tmp/stats_selftest；不可写（例如被沙箱限制）时退回模块同级目录。"""
+        """优先用 /tmp/stats_selftest。不可写，例如被沙箱限制，时退回模块同级目录。"""
         candidates = [
             "/tmp/stats_selftest",
             os.path.join(os.path.dirname(os.path.abspath(__file__)), "_stats_selftest"),
@@ -1266,7 +1266,7 @@ if __name__ == "__main__":
     _current = None
     _restored = True
 
-    # 清掉上一次自测可能残留的文件，保证从空目录开始
+    # 清除上一次自测可能残留的文件，保证从空目录开始
     for _stale in ("sessions.jsonl", "current.json", "sessions.jsonl.tmp", "current.json.tmp"):
         _stale_path = os.path.join(_selftest_dir, _stale)
         try:
@@ -1283,7 +1283,7 @@ if __name__ == "__main__":
         return _clock[0]
 
     def _make_fetch(active, viewers):
-        """构造假 fetch：模拟 SRS 的 streams / clients 两个接口。"""
+        """构造假 fetch，模拟 SRS 的 streams / clients 两个接口。"""
         def _fetch(url):
             if "streams" in url:
                 streams = []
@@ -1296,9 +1296,9 @@ if __name__ == "__main__":
                 return {"code": 0, "streams": streams}
             clients = []
             for index in range(viewers):
-                # ⚠️ 字段要和**真实 SRS** 一致：观看端是 type="flv-play"（2026-10-13 实测）。
+                #注意，字段要和真实 SRS 一致，观看端是 type="flv-play" 261013实测。
                 # 这个夹具以前写的是 publish=False + 没有 type，所以"按 publish 数观众"
-                # 那套错误口径在自测里也能过 —— 改成真实字段后才能真正测住。
+                # 那套错误口径在自测里也能过，改成真实字段后才能真正测住。
                 clients.append({
                     "id": "viewer-%d" % index,
                     "ip": "192.168.1.%d" % (index + 2),
@@ -1331,7 +1331,7 @@ if __name__ == "__main__":
     result = sample_once(fetch=_make_fetch(True, 5), now=_next_now)
     sample_once(fetch=_make_fetch(True, 1), now=_next_now)
 
-    # 1.5) 观看设备：两个地址，各被探测若干次（模拟播放器每 3 秒探一次）
+    # 1.5) 观看设备，两个地址，各被探测若干次，模拟播放器每 3 秒探一次
     assert touch_device("192.168.1.11", now=_next_now) is True
     assert touch_device("192.168.1.12", now=_next_now) is True
     assert touch_device("192.168.1.11", now=_next_now) is True
@@ -1350,8 +1350,8 @@ if __name__ == "__main__":
     assert started["opened"] is True, "有推流时应新开一场"
     assert started["viewers"] == 3, "观看人数应为 3，实际 %r" % (started["viewers"],)
 
-    # 单测：从机回源那条连接（rtmp-play）**不能算成观众**
-    # （2026-10-13 实测修正：以前按 "publish 为假" 数，从机一接入就凭空多 1 人）
+    # 单测，从机回源那条连接，rtmp-play，不能算成观众
+    # 261013实测，修正，以前按 "publish 为假" 数，从机一接入就凭空多 1 人
     edge_pull = {"code": 0, "clients": [
         {"id": "viewer-0", "ip": "192.168.1.2", "type": "flv-play"},
         {"id": "edge", "ip": "192.168.1.5", "type": "rtmp-play"},
@@ -1403,17 +1403,17 @@ if __name__ == "__main__":
     assert stats["sessions"][0]["device_count"] == 2, \
         "列表里应带出这一场的设备台数，实际 %r" % (stats["sessions"][0].get("device_count"),)
     assert "devices" not in stats["sessions"][0], \
-        "列表里不该带设备明细（500 场会撑爆接口），明细要按需再取"
+        "列表里不该带设备明细，500 场会超出接口容量接口，明细要按需再取"
     assert stats["totals"]["count"] == 1, "totals.count 应为 1，实际 %r" % (stats["totals"]["count"],)
     assert stats["totals"]["peak"] == 5, "totals.peak 应为 5，实际 %r" % (stats["totals"]["peak"],)
     assert stats["totals"]["last_end"], "totals.last_end 不应为空"
     assert stats["limits"] == LIMITS, "limits 说明文字不正确"
 
-    # 3) 再跑一轮无推流采样，不会多出新的场次
+    # 3) 再次执行一轮无推流采样，不会多出新的场次
     sample_once(fetch=_make_fetch(False, 0), now=_next_now)
     assert len(_read_lines()) == 1, "无推流时不应产生新的场次"
 
-    # 4) SRS 不可达（抛异常 / 返回 None）时不崩、不产生场次
+    # 4) SRS 不可达，抛异常 / 返回 None，时不崩，不产生场次
     def _broken_fetch(url):
         raise OSError("SRS 不可达")
 
@@ -1444,7 +1444,7 @@ if __name__ == "__main__":
     assert len(lines) == KEEP_SESSIONS, "清理后应正好保留最新 %d 场，实际 %d 场" % (KEEP_SESSIONS, len(lines))
     assert json.loads(lines[-1])["peak_viewers"] == 504, "保留的应是最新场次"
 
-    # 6) 采样器每 30 秒才跑一次；"刚开播的前 30 秒"里已经有人在看时，
+    # 6) 采样器每 30 秒才执行一次。"刚开播的前 30 秒"里已经有人在看时
     #    也要先把这一场开起来，否则会把最早那批观众漏掉
     _current = None
     assert get_stats()["current"] is None, "此时不应有进行中的场次"
@@ -1454,7 +1454,7 @@ if __name__ == "__main__":
     assert fresh["device_count"] == 1, "这一场应已记下 1 台设备"
     assert get_session_devices(fresh["start"])["ok"] is True, "刚开起来的那一场也要能取设备"
 
-    # 收尾：删掉自测产生的临时文件
+    # 收尾，删掉自测产生的临时文件
     try:
         for name in ("sessions.jsonl", "current.json", "sessions.jsonl.tmp", "current.json.tmp", ".write_probe"):
             path = os.path.join(_selftest_dir, name)

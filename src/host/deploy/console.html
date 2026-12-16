@@ -6,7 +6,7 @@
 <title>直播控制台</title>
 <style>
     /* ============================================================
-       视觉规范：完全沿用 status.html（扁平 / 无阴影 / 无渐变 / 无毛玻璃）
+       视觉规范，完全沿用 status.html，扁平 / 无阴影 / 无渐变 / 无毛玻璃
        强调色只有 Ubuntu 橙 #E95420，成功 #6bbf59，错误 #e07a5f
        ============================================================ */
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -50,7 +50,7 @@
     }
     .tab:hover { background: transparent; color: #ddd; }
     .tab.active { color: #E95420; border-bottom-color: #E95420; }
-    /* 2026-12-11：致谢页签固定贴到页签栏最右端（其余页签保持左对齐） */
+    /* 261211，致谢页签固定贴到页签栏最右端，其余页签保持左对齐，*/
     .tab.tab-end { margin-left: auto; color: #7f7f7f; }
     .tab.tab-end:hover { color: #ddd; }
 
@@ -67,14 +67,14 @@
     .card .value.small { font-size: 15px; }
     .card .sub { font-size: 11px; color: #777; margin-top: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 
-    /* ===== 实时监控：六个数据卡片 =====
-       用户要求：六个数不抢戏，能整齐地摆在一行最好；主角是「在线观众」。
-       因此这里用固定 6 列（窄屏逐级降列），卡片统一 min-height 保证等高，
-       数字用 clamp 缩放并禁止换行，避免「8.2 Mbps」被折成两行。 */
+    /* ===== 实时监控，六个数据卡片 =====
+       六个数不抢戏，能整齐地摆在一行最好。主角是在线观众。
+       因此这里用固定 6 列，窄屏逐级降列，卡片统一 min-height 保证等高
+       数字用 clamp 缩放并禁止换行，避免8.2 Mbps被折成两行。*/
     #monitorGrid {
         display: grid;
         grid-template-columns: repeat(6, minmax(0, 1fr));
-        grid-auto-rows: 1fr;          /* 同一行内卡片强制等高（有副行的不会更高） */
+        grid-auto-rows: 1fr;          /* 同一行内卡片强制等高，有副行的不会更高，*/
         gap: 10px;
         margin-bottom: 24px;
     }
@@ -88,9 +88,9 @@
         line-height: 1.25;
     }
     #monitorGrid .m-card .sub { margin-top: 5px; }
-    /* 在线观众：只加一点点视觉权重（橙色小圆点 + 数字略大），不破坏「一行六个」。
-       小圆点用 CSS 伪元素实现 —— 不往节点里塞标签，
-       这样 textContent 始终是纯数字（刷新/解析逻辑与其它卡片完全一致）。 */
+    /* 在线观众，只加一点点视觉权重，橙色小圆点 + 数字略大，不破坏一行六个。
+       小圆点用 CSS 伪元素实现，不往节点里塞标签
+       这样 textContent 始终是纯数字，刷新/解析逻辑与其它卡片完全一致。*/
     #monitorGrid .m-card .value.accent { font-size: clamp(18px, 2vw, 24px); font-weight: 500; }
     #monitorGrid .m-card .value.accent::before {
         content: ''; display: inline-block;
@@ -115,7 +115,7 @@
     .tag { display: inline-block; padding: 1px 8px; border-radius: 3px; font-size: 11px; }
     .tag.pub { background: #E95420; color: #fff; }
     .tag.play { background: #4a6fa5; color: #fff; }
-    /* 「从机」标签：从机在拉流（不是观众），用中性色，和推流的橙色、观众的蓝色区分开 */
+    /* 从机标签，从机在拉流，不是观众，用中性色，和推流的橙色，观众的蓝色区分开 */
     .tag.edge { background: #4f4f4f; color: #ddd; border: 1px solid #6a6a6a; }
     .empty { padding: 22px; text-align: center; color: #666; font-size: 13px; }
     .err { color: #e07a5f; }
@@ -139,7 +139,7 @@
     }
     input[type=text]:focus, input[type=password]:focus { border-color: #E95420; }
 
-    /* ===== 服务器状态：流 / 连接列表 ===== */
+    /* ===== 服务器状态，流 / 连接列表 ===== */
     .stream-url { color: #9db4d0; font-size: 12px; }
 
     /* ===== 服务状态列表 ===== */
@@ -192,7 +192,7 @@
     .poster-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .poster-tip { font-size: 11px; color: #777; margin-top: 6px; line-height: 1.7; }
 
-    /* ===== 推流频道表（2026-10-21 加：多路流的第一步） ===== */
+    /* ===== 推流频道表 261021多路流的第一步 ===== */
     .chan-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     .chan-table th {
         text-align: left; font-weight: 400; color: #9a9a9a; font-size: 12px;
@@ -226,12 +226,12 @@
     .chan-table .btn-xs, .chan-tools .btn-xs { font-size: 12px; padding: 4px 12px; }
 
     /* ===== 系统自检 =====
-       版式要点：
-         1) 结论置顶（一眼就看到，不用往下翻），右边跟统计和检测时间；
-         2) 每组标题带 "通过数/总数"，全通过是绿的、有问题才红；
-         3) 每项左边一条 3px 色条 —— 颜色承担语义，不用文字或图标；
+       版式要点
+         1) 结论置顶，一眼就看到，不用往下翻，右边跟统计和检测时间。
+         2) 每组标题带 "通过数/总数"，全通过是绿的，有问题才红。
+         3) 每项左边一条 3px 色条，颜色承担语义，不用文字或图标。
          4) 异常项整行加淡红底，扫一眼就能找到。
-       仍然不用 emoji、不用阴影、不用渐变。 */
+       仍然不用 emoji，不用阴影，不用渐变。*/
     .check-head {
         display: flex; align-items: center; justify-content: space-between;
         gap: 12px; flex-wrap: wrap;
@@ -315,7 +315,7 @@
     footer { margin-top: 30px; font-size: 11px; color: #666; line-height: 1.9; }
     code { color: #999; font-size: 11px; }
 
-    /* ===== 对话框（沿用同一套灰底扁平风格，不用确认框以外的弹窗） ===== */
+    /* ===== 对话框，沿用同一套灰底扁平风格，不用确认框以外的弹窗，===== */
     .overlay {
         display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
         background: rgba(0,0,0,0.6); z-index: 9999;
@@ -340,21 +340,21 @@
     .kick-info-row .label { color: #888; min-width: 48px; }
     .kick-info-row .value { color: #ddd; word-break: break-all; }
 
-    /* ===== 浮动提示（右上角） =====
-       2026-10-14 用户反馈："浮窗现在在页面的中间了 放到右上角 之后做的稍稍显眼一点
+    /* ===== 浮动提示，右上角，=====
+       261014"浮窗现在在页面的中间了 放到右上角 之后做的稍稍显眼一点
        在浮窗上设计一个关闭按钮 如果想提前不等自动消失就用按钮关掉他"。
 
-       于是：位置改到**右上角**，加了橙色左边条 + 右上角关闭按钮 + 底部进度条
-       （进度条跑完 = 自动消失，一眼能看出还剩多久，想早点关就点 ×）。
+       于是，位置改到右上角，加了橙色左边条 + 右上角关闭按钮 + 底部进度条
+，进度条运行完 = 自动消失，一眼能看出还剩多久，想早点关就点 ×。
 
-       为什么 top 不是 18px 而是 118px（2026-10-10 那次的结论仍然成立）：
-       标题栏那排按钮（录制/全屏/自检/重启/密码/退出）**很宽**（实测约 680px），
-       而内容列最宽 1100px、居中 —— 在常见的 1366/1920 屏上，那排按钮一直伸到
-       接近窗口右边缘。提示条要真正"贴窗口角"，就必然压住其中某个按钮（用户点不到）。
-       118px 正好在标题栏下方：宽屏时它落在右上角那块空白里，窄屏（标题栏换行、
-       高约 88px）也不会碰到任何按钮。下面测试里有一条会按这个公式反算重叠。
-       pointer-events: none（**提示条本身**不吃点击），只有关闭按钮那 20 像素
-       恢复 pointer-events: auto —— 既能点 × 关掉，又绝不会挡住底下的按钮。 */
+       为什么 top 不是 18px 而是 118px 261010那次的结论仍然成立
+       标题栏那排按钮，录制/全屏/自检/重启/密码/退出，很宽，实测约 680px
+       而内容列最宽 1100px，居中，在常见的 1366/1920 屏上，那排按钮一直伸到
+       接近窗口右边缘。提示条要真正"贴窗口角"，就必然压住其中某个按钮，用户点不到。
+       118px 正好在标题栏下方，宽屏时它落在右上角那块空白里，窄屏，标题栏换行
+       高约 88px，也不会碰到任何按钮。下面测试里有一条会按这个公式反算重叠。
+       pointer-events: none，提示条本身不吃点击，只有关闭按钮那 20 像素
+       恢复 pointer-events: auto，既能点 × 关掉，又绝不会挡住底下的按钮。*/
     #toast {
         position: fixed; top: 118px; right: 20px;
         z-index: 10001; width: max-content; max-width: min(460px, 82vw);
@@ -373,7 +373,7 @@
     #toast.bad { border-left-color: #e07a5f; color: #f0c3b4; }
     #toast.bad #toastX { color: #e0a08c; }
     #toastMsg { flex: 1; min-width: 0; word-break: break-word; }
-    /* 关闭按钮：提示条上唯一可点的地方（其余部分点不动，见上面的说明） */
+    /* 关闭按钮，提示条上唯一可点的地方，其余部分点不动，见上面的说明，*/
     #toastX {
         flex: none; pointer-events: auto; cursor: pointer;
         background: transparent; border: none; color: #b9b9b9;
@@ -381,7 +381,7 @@
         border-radius: 3px; font-family: inherit;
     }
     #toastX:hover { background: #4d4d4d; color: #fff; }
-    /* 自动消失倒计时：跑完就收起来（提前关掉就一起停） */
+    /* 自动消失倒计时，运行完就收起，提前关掉就一起停，*/
     #toastBar {
         position: absolute; left: 0; bottom: 0; height: 3px; width: 100%;
         background: #E95420; border-radius: 0 0 0 4px;
@@ -393,7 +393,7 @@
         to   { transform: scaleX(0); }
     }
 
-    /* 窄屏：六列逐级降为 3 列 / 2 列，卡片保持等高 */
+    /* 窄屏，六列逐级降为 3 列 / 2 列，卡片保持等高 */
     @media (max-width: 900px) {
         #monitorGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
@@ -402,7 +402,7 @@
         #monitorGrid .m-card { min-height: 80px; padding: 10px 12px; }
     }
 
-    /* ===== 从机列表（节点视图） ===== */
+    /* ===== 从机列表，节点视图，===== */
     .node-ip { color: #ddd; font-variant-numeric: tabular-nums; }
 
     @media (max-width: 700px) {
@@ -425,7 +425,7 @@
     .alert-actions { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
     .alert-hint { color: #888; font-size: 11px; margin-top: 4px; }
 
-    /* ===== 录制页签：空间条 / 近满横幅 ===== */
+    /* ===== 录制页签，空间条 / 近满横幅 ===== */
     .warn-banner {
         background: #5a1f1a; border: 1px solid #a33; color: #ffd9d4;
         padding: 10px 12px; border-radius: 4px; margin: 0 0 12px; font-size: 13px; line-height: 1.7;
@@ -434,7 +434,7 @@
     .rec-bar-fill { height: 100%; width: 0; background: #4a7f4a; transition: width .3s; }
     .rec-bar-fill.warn { background: #b34a3a; }
 
-    /* ===== 正在录制：要一眼看出来 ===== */
+    /* ===== 正在录制，要一眼看出来 ===== */
     @keyframes recPulse { 0%, 100% { opacity: 1; } 50% { opacity: .2; } }
     .rec-dot {
         display: inline-block; width: 9px; height: 9px; border-radius: 50%;
@@ -443,17 +443,17 @@
     }
     .tab.recording { color: #ff6a58; font-weight: bold; }
     .badge.recording { background: #5a1f1a; color: #ff9a8a; }
-    /* 录制开关按下去变红（一眼看出正在录）。两个地方各有一个：
-       顶部工具条一个、录制页签里一个，所以用类名一起管。 */
+    /* 录制开关按下去变红，一眼看出正在录。两个地方各有一个
+       顶部工具条一个，录制页签里一个，所以用类名一起管。*/
     button.btn-rec-on, .btn-xs.btn-rec-on {
         background: #c0392b; border-color: #e8483a; color: #fff; font-weight: bold;
     }
-    /* 录制开关"开着但还没流"（等推流）：暗红，跟"真的在录"区分开，
-       但一眼能看出按钮是按下去的状态 —— 用户 2026-10-10 反馈"怎么按都显示开始录制" */
+    /* 录制开关"开着但还没流"，等推流，暗红，跟"真的在录"区分开
+       但一眼能看出按钮是按下去的状态，261010"怎么按都显示开始录制" */
     button.btn-rec-armed, .btn-xs.btn-rec-armed {
         background: #4a2a26; border-color: #8a4438; color: #ffb3a6;
     }
-    /* 「从机」页签上的小计数（有几台从机在线） */
+    /* 从机页签上的小计数，有几台从机在线，*/
     .badge-edge {
         display: inline-block; margin-left: 6px; padding: 0 6px;
         border-radius: 999px; background: #4a4a4a; color: #ddd;
@@ -465,7 +465,7 @@
     .edge-dot.off { background: #e07a5f; }
     .edge-line { font-variant-numeric: tabular-nums; color: #E95420; }
 
-    /* ===== 致谢页：卷轴展开 + 文字由左上至右下渐显（2026-12-12） ===== */
+    /* ===== 致谢页，卷轴展开 + 文字由左上至右下渐显 ===== */
     #thanksCard {
         position: relative;
         clip-path: inset(0 0 100% 0);
@@ -491,7 +491,7 @@
         100% { top: 100%;  opacity: 0; }
     }
 
-    /* 文字/板块：默认隐藏，随展开逐个出现 */
+    /* 文字/板块，默认隐藏，随展开逐个出现 */
     .thanks-reveal {
         opacity: 0;
         transform: translate3d(-10px, 6px, 0);
@@ -514,24 +514,24 @@
 <body>
 <div class="wrap">
 
-    <!-- 录制盘快满时，全页面顶部红色横幅（内容由 renderRecords 填） -->
+    <!-- 录制盘快满时，全页面顶部红色横幅，内容由 renderRecords 填，-->
     <div id="globalWarn" class="warn-banner" style="display:none;margin-top:12px"></div>
 
     <header>
         <h1>直播控制台<small>LIVE CONSOLE</small></h1>
         <div class="header-right">
-            <span class="clock" id="curAddr" title="当前访问地址">—</span>
+            <span class="clock" id="curAddr" title="当前访问地址">，</span>
             <span class="clock" id="clock">--:--:--</span>
             <button class="rec-toggle" onclick="toggleRecord(!recOn)">开始录制</button>
             <button onclick="toggleFullscreen()">全屏</button>
             <button onclick="openCheck()">系统自检</button>
-            <button onclick="openRestartConfirm()" title="重启 SRS / nginx / 鉴权服务（会二次确认）">重启服务</button>
+            <button onclick="openRestartConfirm()" title="重启 SRS / nginx / 鉴权服务，会二次确认，">重启服务</button>
             <button onclick="openPwdPanel()">修改密码</button>
             <button onclick="doLogout()">退出</button>
         </div>
     </header>
 
-    <!-- ===== 顶部页签：只切 display，不重新加载页面 ===== -->
+    <!-- ===== 顶部页签，只切 display，不重新加载页面 ===== -->
     <div class="tabs">
         <button class="tab active" data-tab="monitor" onclick="switchTab('monitor')">实时监控</button>
         <button class="tab" data-tab="server" onclick="switchTab('server')">服务器状态</button>
@@ -545,11 +545,11 @@
     </div>
 
     <!-- ============================================================
-         页签 1：实时监控
+         页签 1，实时监控
          ============================================================ -->
     <div class="tab-pane" id="tab-monitor">
 
-        <!-- 六个数据卡片：桌面端一行摆开；窄屏 3 列 / 手机 2 列（样式见 #monitorGrid） -->
+        <!-- 六个数据卡片，桌面端一行摆开。窄屏 3 列 / 手机 2 列，样式见 #monitorGrid，-->
         <div class="grid" id="monitorGrid">
             <div class="card m-card">
                 <div class="label">在线观众</div>
@@ -560,7 +560,7 @@
                 <div class="value" id="publishCount">0</div>
             </div>
             <div class="card m-card">
-                <div class="label" title="来自服务器统计：各场次（主机 + 各从机）峰值的最大值；不再只存本机浏览器">历史峰值</div>
+                <div class="label" title="来自服务器统计，各场次，主机 + 各从机，峰值的最大值。不再只存本机浏览器">历史峰值</div>
                 <div class="value" id="peakCount">0</div>
             </div>
             <div class="card m-card">
@@ -593,7 +593,7 @@
                     <input type="text" id="searchInput" placeholder="搜索 IP / ID ...">
                     <button class="btn-xs" onclick="clearSearch()">清除</button>
                     <button class="btn-xs" onclick="exportOnlineDevices()"
-                            title="只导出点这一下的那一刻正在观看的设备（不含推流端和从机回源）；和「观看统计」里的历史导出互不影响">导出当前在线</button>
+                            title="仅导出点击时正在观看的设备，不含推流端和从机回源。与观看统计中的历史导出互不影响">导出当前在线</button>
                 </div>
             </div>
             <div class="table-box">
@@ -613,48 +613,48 @@
                         </tr>
                     </thead>
                     <tbody id="clientTableBody">
-                        <tr><td colspan="10" class="empty">加载中…</td></tr>
+                        <tr><td colspan="10" class="empty">加载中</td></tr>
                     </tbody>
                 </table>
             </div>
         </section>
 
         <div class="muted">
-            数据来源：主机 SRS HTTP API（<code>/api/v1/clients/</code>）<b>含各从机（边缘节点）的观众</b>（<code>/control/clients</code>，每 1 秒刷新一次）；
-            速率是<b>自己按字节计数器算的</b>：12 秒滑动窗口 + 轻量平滑（约 6 秒出数，误差 ±10% 内），
-            不再显示「稳定中」；连接刚建立、历史还不够时先用 SRS 的 30 秒窗口值顶着。
-            顶部「实时上行/下行」是<b>主机这一侧</b>的量（推流端 + 观众 + 从机回源）；
-            全系统合计看「服务器资源」卡片里的「出口 合计」。
+            数据来源，主机 SRS HTTP API，<code>/api/v1/clients/</code>，<b>含各从机，边缘节点，的观众</b>，<code>/control/clients</code>，每 1 秒刷新一次。
+            速率是<b>自己按字节计数器算的</b>，12 秒滑动窗口 + 轻量平滑，约 6 秒出数，误差 ±10% 内
+            不再显示稳定中。连接刚建立，历史还不够时暂时采用 SRS 的 30 秒窗口值。
+            顶部实时上行/下行是<b>主机这一侧</b>的量，推流端 + 观众 + 从机回源。
+            全系统合计看服务器资源卡片里的出口 合计。
             <span id="edgeOfflineHint" class="err"></span>
         </div>
     </div>
 
     <!-- ============================================================
-         页签 2：服务器状态
+         页签 2，服务器状态
          ============================================================ -->
     <div class="tab-pane" id="tab-server" style="display:none">
 
-        <!-- 服务健康状况（置顶，一眼看出服务死活） -->
+        <!-- 服务健康状况，置顶，一眼看出服务死活，-->
         <section>
             <div class="sec-head">
                 <h2>服务健康状况</h2>
                 <button class="btn-xs" onclick="runControlStatus()">重新检测</button>
             </div>
             <div class="table-box" id="serverSvcBox">
-                <div class="loading">正在检测服务状态…</div>
+                <div class="loading">正在检测服务状态</div>
             </div>
-            <div class="muted" id="srvRecDisk" style="margin-top:10px">录制存储：—</div>
+            <div class="muted" id="srvRecDisk" style="margin-top:10px">录制存储，</div>
         </section>
 
         <div class="grid">
-            <div class="card"><div class="label">SRS 版本</div><div class="value small" id="srsVersion">—</div></div>
-            <div class="card"><div class="label">在线流</div><div class="value" id="streamCount">—</div></div>
-            <div class="card"><div class="label">连接总数</div><div class="value" id="clientCount">—</div></div>
-            <div class="card"><div class="label">推流中</div><div class="value" id="srsPubCount">—</div></div>
-            <div class="card"><div class="label">观看中</div><div class="value" id="srsPlayCount">—</div></div>
+            <div class="card"><div class="label">SRS 版本</div><div class="value small" id="srsVersion">，</div></div>
+            <div class="card"><div class="label">在线流</div><div class="value" id="streamCount">，</div></div>
+            <div class="card"><div class="label">连接总数</div><div class="value" id="clientCount">，</div></div>
+            <div class="card"><div class="label">推流中</div><div class="value" id="srsPubCount">，</div></div>
+            <div class="card"><div class="label">观看中</div><div class="value" id="srsPlayCount">，</div></div>
             <div class="card">
-                <div class="label" title="大数字是整机 CPU；下面小字是 SRS 进程自己的占用">服务器资源（整机）</div>
-                <div class="value small" id="resource">—</div>
+                <div class="label" title="大数字是整机 CPU。下面小字是 SRS 进程自己的占用">服务器资源，整机，</div>
+                <div class="value small" id="resource">，</div>
                 <div class="sub" id="resourceSub"></div>
             </div>
         </div>
@@ -666,7 +666,7 @@
                     <thead>
                         <tr><th>流名称</th><th>应用</th><th>编码</th><th>分辨率</th><th>在线时长</th><th>接收流量</th><th>发送流量</th></tr>
                     </thead>
-                    <tbody id="streamBody"><tr><td colspan="7" class="empty">加载中…</td></tr></tbody>
+                    <tbody id="streamBody"><tr><td colspan="7" class="empty">加载中</td></tr></tbody>
                 </table>
             </div>
         </section>
@@ -677,16 +677,16 @@
                 <table>
                     <thead>
                         <tr>
-                            <!-- 2026-10-17：线路号不再是必须的，认机器靠"IP + 名字"，
-                                 所以第一列改叫「来源」，内容 = 名字（有线路号才在后面附一句） -->
-                            <th style="width:220px">来源（名字）</th>
+                            <!-- 261017，线路号不再是必须的，认机器靠"IP + 名字"
+                                 所以第一列改叫来源，内容 = 名字，有线路号才在后面附一句，-->
+                            <th style="width:220px">来源，名字，</th>
                             <th style="width:170px">地址</th>
                             <th style="width:96px">状态</th>
                             <th>最近上报</th>
                             <th style="width:320px">操作</th>
                         </tr>
                     </thead>
-                    <tbody id="edgeNodeBody"><tr><td colspan="5" class="empty">加载中…</td></tr></tbody>
+                    <tbody id="edgeNodeBody"><tr><td colspan="5" class="empty">加载中</td></tr></tbody>
                 </table>
             </div>
             <div class="muted" id="edgeNodeSummary" style="margin-top:10px"></div>
@@ -695,12 +695,12 @@
 
         <div class="muted">
             本页由服务器本地接口实时生成，不依赖 SRS 自带控制台。<br>
-            数据来源：<code>/api/v1/versions</code>、<code>/api/v1/streams/</code>、<code>/api/v1/clients/</code>、<code>/api/v1/summaries</code>、<code>/api/v1/vhosts/</code>、<code>/control/status</code>
+            数据来源，<code>/api/v1/versions</code>，<code>/api/v1/streams/</code>，<code>/api/v1/clients/</code>，<code>/api/v1/summaries</code>，<code>/api/v1/vhosts/</code>，<code>/control/status</code>
         </div>
     </div>
 
     <!-- ============================================================
-         页签 3：推流设置
+         页签 3，推流设置
          ============================================================ -->
     <div class="tab-pane" id="tab-stream" style="display:none">
         <section>
@@ -715,17 +715,17 @@
                         </tr>
                     </thead>
                     <tbody id="chanRows">
-                        <tr><td colspan="3" class="loading">加载中…</td></tr>
+                        <tr><td colspan="3" class="loading">加载中</td></tr>
                     </tbody>
                 </table>
                 <div class="chan-tools">
                     <button class="btn-xs" onclick="addChannel()">+ 新增频道</button>
-                    <span class="muted">默认频道 livestream 给公众广播；其它频道默认私有，只把链接给要看的人。</span>
+                    <span class="muted">默认频道 livestream 给公众广播。其它频道默认私有，只把链接给要看的人。</span>
                 </div>
                 <div class="chan-note">
-                    流名就是观看入口：点「改流名」后留空 = 随机生成一个难猜的名字，旧链接立即失效。<br>
-                    私有频道不会出现在公开页面里；知道链接的人仍然能看（这是"不公开"级别，不是加密）。<br>
-                    OBS 填法：把推流地址整行粘到「服务器」、串流密钥留空即可；老写法也行（服务器填 <code>rtmp://…/live/</code>，密钥填 <code>流名?secret=…</code>）。
+                    流名就是观看入口，点改流名后留空 = 随机生成一个难猜的名字，旧链接立即失效。<br>
+                    私有频道不会出现在公开页面里。知道链接的人仍然能看，这是"不公开"级别，不是加密。<br>
+                    OBS 填法，把推流地址整行粘到服务器，串流密钥留空即可。老写法也行，服务器填 <code>rtmp:///live/</code>，密钥填 <code>流名?secret=</code>。
                 </div>
             </div>
         </section>
@@ -734,12 +734,12 @@
             <div class="table-box">
                 <div class="kv">
                     <span class="label">SRS 原生播放器入口</span>
-                    <span class="value" id="nativePlayerState">查询中…</span>
+                    <span class="value" id="nativePlayerState">查询中</span>
                     <button class="btn-xs" onclick="setNativePlayer(true)">显示</button>
                     <button class="btn-xs" onclick="setNativePlayer(false)">隐藏</button>
                 </div>
                 <div class="muted" style="margin:0 0 12px 0">
-                    指的是导航页上那个「观看直播（SRS 原生播放器）」入口。默认隐藏；只有排查问题、需要对比官方播放器时才打开。
+                    指的是导航页上那个观看直播，SRS 原生播放器，入口。默认隐藏。只有排查问题，需要对比官方播放器时才打开。
                 </div>
                 <div class="kv">
                     <span class="label">播放器封面</span>
@@ -752,16 +752,16 @@
                             <button id="posterUploadBtn" onclick="choosePoster()">上传封面</button>
                             <button id="posterResetBtn" onclick="resetPoster()">恢复默认</button>
                         </div>
-                        <div class="poster-tip">观众端在无人推流时会看到这张图；上限 8 MB，支持 JPG / PNG / GIF</div>
+                        <div class="poster-tip">观众端在无人推流时会看到这张图。上限 8 MB，支持 JPG / PNG / GIF</div>
                         <div class="poster-tip">上传后播放器页面需要刷新才能看到新封面</div>
                     </div>
                     <input type="file" id="posterFileInput" accept="image/jpeg,image/png,image/gif" style="display:none">
                 </div>
                 <details class="hint">
-                    <summary>推流被拒绝？多半是串流密钥不对（点开看排查提示）</summary>
+                    <summary>推流被拒绝。多半是串流密钥不对，点开看排查提示，</summary>
                     <div class="hint-text">
-                        OBS 里的密钥要与上方显示的<strong>完全一致</strong>（注意别多打字符或空格）。<br>
-                        确认「服务器」填推流地址、「串流密钥」填上面的密钥，然后点「开始推流」。<br>
+                        OBS 里的密钥要与上方显示的<strong>完全一致</strong>，注意别多打字符或空格。<br>
+                        确认服务器填推流地址，串流密钥填上面的密钥，然后点开始推流。<br>
                         若刚改过密钥，请在 OBS 里同步修改后再重试。
                     </div>
                 </details>
@@ -770,7 +770,7 @@
     </div>
 
     <!-- ============================================================
-         页签 4：高级操作
+         页签 4，高级操作
          ============================================================ -->
     <div class="tab-pane" id="tab-advanced" style="display:none">
 
@@ -780,7 +780,7 @@
                 <button id="recheckBtn" onclick="runCheck()">重新检测</button>
             </div>
             <div class="table-box" id="checkBox">
-                <div class="loading">正在检测…</div>
+                <div class="loading">正在检测</div>
             </div>
         </section>
 
@@ -793,23 +793,23 @@
                 </div>
             </div>
             <div class="table-box" id="controlBody">
-                <div class="loading">正在检测服务状态…</div>
+                <div class="loading">正在检测服务状态</div>
             </div>
             <div class="muted" id="controlTip" style="margin-top:10px"></div>
             <div class="muted" style="margin-top:10px">
-                SRS 原生控制台入口（本页是唯一入口，导航页上的旧入口已删除）：
+                SRS 原生控制台入口，本页是唯一入口，导航页上的旧入口已删除
                 <a id="nativeConsoleLink" href="/console/ng_index.html" target="_blank" rel="noopener">/console/ng_index.html</a>
-                （新标签打开，需要先登录；端口用当前访问端口，1985 是仅本机监听的 API 端口，浏览器打不开）
+，新标签打开，需要先登录。端口用当前访问端口，1985 是仅本机监听的 API 端口，浏览器打不开
                 <br>
-                <b>从机的原生控制台 / API 已关闭</b>（2026-11-26 安全加固：只允许从机本机访问）。
-                要在从机上排障，用 SSH 隧道：<code>ssh -L 8888:127.0.0.1:8888 用户@从机IP</code>，
+                <b>从机的原生控制台 / API 已关闭</b>，2026-11-26 安全加固，只允许从机本机访问。
+                要在从机上排障，用 SSH 隧道，<code>ssh -L 8888:127.0.0.1:8888 用户@从机IP</code>
                 然后浏览器开 <code>http://127.0.0.1:8888/console/</code>。
             </div>
         </section>
     </div>
 
     <!-- ============================================================
-         页签 5：日志
+         页签 5，日志
          ============================================================ -->
     <div class="tab-pane" id="tab-logs" style="display:none">
         <section>
@@ -837,13 +837,13 @@
                 </span>
             </div>
 
-            <pre class="log-box" id="logBody">加载中…</pre>
+            <pre class="log-box" id="logBody">加载中</pre>
             <div class="muted" id="logLimits" style="margin-top:10px"></div>
         </section>
     </div>
 
     <!-- ============================================================
-         页签 6：观看统计（"这场会到底来了多少人"）
+         页签 6，观看统计，"这场会到底来了多少人"
          ============================================================ -->
     <div class="tab-pane" id="tab-stats" style="display:none">
         <section>
@@ -855,7 +855,7 @@
                 </div>
             </div>
 
-            <div class="stat-now idle" id="statsNow">正在读取…</div>
+            <div class="stat-now idle" id="statsNow">正在读取</div>
 
             <div class="table-box">
                 <table>
@@ -866,28 +866,28 @@
                             <th>时长</th>
                             <th>最高在线</th>
                             <th>流名称</th>
-                            <th title="鼠标停在某一行上可以看到各线路的峰值明细">来源（线路数）</th>
+                            <th title="鼠标停在某一行上可以看到各线路的峰值明细">来源，线路数，</th>
                             <th>观看设备</th>
                         </tr>
                     </thead>
                     <tbody id="statsBody">
-                        <tr><td colspan="7" class="empty">加载中…</td></tr>
+                        <tr><td colspan="7" class="empty">加载中</td></tr>
                     </tbody>
                 </table>
             </div>
 
             <div class="muted" id="statsLimits" style="margin-top:10px"></div>
             <div class="muted" style="margin-top:6px">
-                服务器每 30 秒采一次样，「一场」= 一段连续有推流的时间。记录存在服务器上，重启不丢。<br>
-                「观看设备」按访问地址认：播放器每 3 秒会探一次有没有在播，那一下顺带记一笔，
+                服务器每 30 秒采一次样，一场= 一段连续有推流的时间。记录存在服务器上，重启后不丢失。<br>
+                观看设备按访问地址认，播放器每 3 秒会探一次有没有在播，该次探测同时记录一次
                 所以算出来的时长是<b>观看页开着多久</b>，不是"连接一刻不断多久"。
-                点那一行的按钮可以导出这一场的设备明细（哪台设备、看了多久）。
+                点那一行的按钮可以导出这一场的设备明细，哪台设备，看了多久。
             </div>
         </section>
     </div>
 
     <!-- ============================================================
-         页签 7：告警通知（每个渠道独立开关；敏感信息只在服务器本机存）
+         页签 7，告警通知，每个渠道独立开关。敏感信息只在服务器本机存
          ============================================================ -->
     <div class="tab-pane" id="tab-alert" style="display:none">
         <section>
@@ -899,28 +899,28 @@
             </div>
 
             <div class="alert-note">
-                系统会隔一段时间检查一次直播服务，<b>只在“出问题”和“恢复”这两下</b>才发一条通知，不会刷屏。
-                每个渠道可单独启用 / 停用。敏感信息（邮箱授权密码 / 机器人网址）<b>只在服务器本机保存</b>，
-                页面只显示“是否已设置”，不显示原文。
+                系统会隔一段时间检查一次直播服务，<b>只在出问题和恢复这两下</b>才发一条通知，不会刷屏。
+                每个渠道可单独启用 / 停用。敏感信息，邮箱授权密码 / 机器人网址，<b>只在服务器本机保存</b>
+                页面只显示是否已设置，不显示原文。
             </div>
 
-            <!-- 自动触发（定时检查） -->
+            <!-- 自动触发，定时检查，-->
             <div class="card" style="margin-bottom:12px">
                 <div class="alert-ch">
-                    <div class="label">自动定时检查（自动触发）</div>
+                    <div class="label">自动定时检查，自动触发，</div>
                     <label class="sw"><input type="checkbox" id="atTriggerEnabled"> 启用</label>
                 </div>
                 <div class="alert-hint" style="margin-top:8px">
-                    启用后，服务器每分钟自己检查一次。检查到<b>直播服务停了</b>、<b>从机（边缘节点）掉线</b>
-                    或<b>磁盘快满（超过 <span id="atDiskThreshold">90</span>%）</b>时，才会在状态变化的那一刻发通知；之后即使还挂着，
-                    也不会反复发。为防止意外刷屏，内置三道保险：<b>① 连续两次异常才当真</b>（抖动不算）；
-                    <b>② 同一个问题 30 分钟内最多 1 条</b>（恢复那条不受限制）；<b>③ 每天总共最多 6 条，到顶就停</b>。
-                    恢复会配一封「已恢复」，和掉线那条成对出现；两条都会记进「操作记录」。
-                    默认<b>不启用</b>——请先在上面把某个渠道配好、点“发测试”确认能收到，再打开这个开关。
+                    启用后，服务器每分钟自己检查一次。检查到<b>直播服务停了</b>，<b>从机，边缘节点，掉线</b>
+                    或<b>磁盘快满，超过 <span id="atDiskThreshold">90</span>%，</b>时，才会在状态变化的那一刻发通知。之后即使还挂着
+                    也不会反复发。为防止意外刷屏，内置三道保险，<b>① 连续两次异常才当真</b>，抖动不算。
+                    <b>② 同一个问题 30 分钟内最多 1 条</b>，恢复那条不受限制。<b>③ 每天总共最多 6 条，到顶就停</b>。
+                    恢复会配一封已恢复，和掉线那条成对出现。两条都会记进操作记录。
+                    默认<b>不启用</b>，请先在上面把某个渠道配好，点发测试确认能收到，再打开这个开关。
                 </div>
                 <div class="alert-actions">
                     <button class="btn-xs" onclick="saveAlertConfig('autotrigger')">保存</button>
-                    <button class="btn-xs" onclick="runAlertCheck()">立即检查一次（只读，不发信）</button>
+                    <button class="btn-xs" onclick="runAlertCheck()">立即检查一次，只读，不发信，</button>
                 </div>
                 <div class="alert-hint" id="atCheckResult" style="margin-top:8px"></div>
             </div>
@@ -929,7 +929,7 @@
                 <!-- 邮箱 -->
                 <div class="card">
                     <div class="alert-ch">
-                        <div class="label">邮箱（邮件）告警</div>
+                        <div class="label">邮箱，邮件，告警</div>
                         <label class="sw"><input type="checkbox" id="emailEnabled"> 启用</label>
                     </div>
                     <div class="alert-form">
@@ -938,21 +938,21 @@
                         <label>发件邮箱 <input type="text" id="emailSender" placeholder="you@163.com"></label>
                         <label>授权密码 <input type="password" id="emailPass" placeholder="尚未设置"></label>
                     </div>
-                    <div style="margin-top:8px;font-size:12px">收件人（可以加很多个；每个单独启用、单独测试、单独删）</div>
+                    <div style="margin-top:8px;font-size:12px">收件人，可以加很多个。每个单独启用，单独测试，单独删，</div>
                     <div id="emailRecipientsList" style="margin-top:4px"></div>
                     <div style="display:flex;gap:6px;margin-top:6px">
                         <input type="text" id="emailNewAddr" placeholder="新收件人邮箱，例如 a@163.com" style="flex:1">
-                        <input type="text" id="emailNewName" placeholder="备注（可空）" style="width:120px">
+                        <input type="text" id="emailNewName" placeholder="备注，可空，" style="width:120px">
                         <button class="btn-xs" onclick="addEmailRecipient()">添加</button>
                     </div>
                     <div class="alert-actions">
                         <button class="btn-xs" onclick="saveAlertConfig('email')">保存</button>
                         <button class="btn-xs" onclick="testAlert('email')">逐个测试全部</button>
                     </div>
-                    <div class="alert-hint">163 / QQ 邮箱要在“客户端授权密码”里新增一个授权密码（不是登录密码）；端口 465 走加密。</div>
+                    <div class="alert-hint">163 / QQ 邮箱要在客户端授权密码里新增一个授权密码，不是登录密码。端口 465 走加密。</div>
                 </div>
 
-                <!-- 右列：企业微信 + 飞书（飞书紧跟企业微信下面，填掉右列那块空白） -->
+                <!-- 右列，企业微信 + 飞书，飞书紧跟企业微信下面，填掉右列那块空白，-->
                 <div style="display:flex;flex-direction:column;gap:12px">
 
                 <!-- 企业微信机器人 -->
@@ -961,18 +961,18 @@
                         <div class="label">企业微信机器人</div>
                         <label class="sw"><input type="checkbox" id="wecomEnabled"> 启用</label>
                     </div>
-                    <div style="font-size:12px">机器人列表（可以加很多个群机器人）</div>
+                    <div style="font-size:12px">机器人列表，可以加很多个群机器人，</div>
                     <div id="wecomBotsList" style="margin-top:4px"></div>
                     <div style="display:flex;gap:6px;margin-top:6px">
                         <input type="text" id="wecomNewUrl" placeholder="新的 Webhook 网址" style="flex:1">
-                        <input type="text" id="wecomNewName" placeholder="备注（可空）" style="width:110px">
+                        <input type="text" id="wecomNewName" placeholder="备注，可空，" style="width:110px">
                         <button class="btn-xs" onclick="addBot('wecom')">添加</button>
                     </div>
                     <div class="alert-actions">
                         <button class="btn-xs" onclick="saveAlertConfig('wecom')">保存</button>
                         <button class="btn-xs" onclick="testAlert('wecom')">逐个测试全部</button>
                     </div>
-                    <div class="alert-hint">在企业微信群里加一个“群机器人”，系统会给一个网址（Webhook），填到这里。</div>
+                    <div class="alert-hint">在企业微信群里加一个群机器人，系统会给一个网址，Webhook，填到这里。</div>
                 </div>
 
                 <!-- 飞书机器人 -->
@@ -981,18 +981,18 @@
                         <div class="label">飞书机器人</div>
                         <label class="sw"><input type="checkbox" id="feishuEnabled"> 启用</label>
                     </div>
-                    <div style="font-size:12px">机器人列表（可以加很多个群机器人）</div>
+                    <div style="font-size:12px">机器人列表，可以加很多个群机器人，</div>
                     <div id="feishuBotsList" style="margin-top:4px"></div>
                     <div style="display:flex;gap:6px;margin-top:6px">
                         <input type="text" id="feishuNewUrl" placeholder="新的 Webhook 网址" style="flex:1">
-                        <input type="text" id="feishuNewName" placeholder="备注（可空）" style="width:110px">
+                        <input type="text" id="feishuNewName" placeholder="备注，可空，" style="width:110px">
                         <button class="btn-xs" onclick="addBot('feishu')">添加</button>
                     </div>
                     <div class="alert-actions">
                         <button class="btn-xs" onclick="saveAlertConfig('feishu')">保存</button>
                         <button class="btn-xs" onclick="testAlert('feishu')">逐个测试全部</button>
                     </div>
-                    <div class="alert-hint">在飞书群里加一个“自定义机器人”，把它给的 Webhook 网址填到这里。</div>
+                    <div class="alert-hint">在飞书群里加一个自定义机器人，把它给的 Webhook 网址填到这里。</div>
                 </div>
                 </div><!-- /右列 -->
             </div>
@@ -1000,7 +1000,7 @@
     </div>
 
     <!-- ============================================================
-         页签 8：录制（手动启停 + 文件管理 + 磁盘占用）
+         页签 8，录制，手动启停 + 文件管理 + 磁盘占用
          ============================================================ -->
     <div class="tab-pane" id="tab-record" style="display:none">
         <section>
@@ -1012,9 +1012,9 @@
             </div>
 
             <div class="alert-note">
-                录制过程中<b>不会中断直播</b>：开关只是让 SRS 重新读一遍配置，观众无感。
-                文件存在服务器的 <code id="recDir">/opt/live/records</code>，
-                录完自动命名成「年-月-日-小时-分钟」。下载要登录，点【下载】即可。
+                录制过程中<b>不会中断直播</b>，开关只是让 SRS 重新读一遍配置，观众无感。
+                文件存在服务器的 <code id="recDir">/opt/live/records</code>
+                录完自动命名成年-月-日-小时-分钟。下载要登录，点下载即可。
             </div>
 
             <div id="recWarn" class="warn-banner" style="display:none"></div>
@@ -1035,7 +1035,7 @@
             <div class="card" style="margin-bottom:12px">
                 <div class="label" style="margin-bottom:8px">录制存储空间</div>
                 <div class="rec-bar"><div class="rec-bar-fill" id="recBarFill"></div></div>
-                <div class="muted" id="recDisk" style="margin-top:8px">加载中…</div>
+                <div class="muted" id="recDisk" style="margin-top:8px">加载中</div>
             </div>
 
             <div class="table-box">
@@ -1049,7 +1049,7 @@
                         </tr>
                     </thead>
                     <tbody id="recBody">
-                        <tr><td colspan="4" class="empty">加载中…</td></tr>
+                        <tr><td colspan="4" class="empty">加载中</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -1058,26 +1058,26 @@
     </div>
 
     <!-- ============================================================
-         页签 9：致谢（2026-12-11 用户要求：页签栏最尾部，双语，含仓库地址）
+         页签 9，致谢 261211页签栏最尾部，双语，含仓库地址
          ============================================================ -->
     <div class="tab-pane" id="tab-thanks" style="display:none">
         <section>
             <div id="thanksCard" style="background:#333;border-left:3px solid #E95420;border-radius:6px;
                         padding:30px 36px;line-height:2.05;max-width:980px;margin:0 auto;
                         font-family:-apple-system,'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif;">
-                <!-- 开源仓库（放在最前面） -->
+                <!-- 开源仓库，放在最前面，-->
                 <div style="padding:14px 16px;margin-bottom:24px;background:#2d2d2d;border-radius:4px;
                             font-size:13px;color:#b8b8b8;line-height:1.95;">
                     本系统的成品已作为第二代发行版在
                     <a href="https://github.com" target="_blank" rel="noopener"
                        style="color:#E95420;text-decoration:none;">GitHub</a>
-                    上开源，地址：
+                    上开源，地址
                     <a href="https://github.com/Mrlitogo/lan-multi-node-streaming" target="_blank" rel="noopener"
                        style="color:#E95420;text-decoration:none;">https://github.com/Mrlitogo/lan-multi-node-streaming</a>
                     <br>
                     本系统以 <a href="https://opensource.org/license/mit" target="_blank" rel="noopener"
-                              style="color:#E95420;text-decoration:none;">MIT 许可证</a> 开源；
-                    源码、部署手册与完整离线安装包均可在该仓库获取，问题与建议欢迎提交 Issue。
+                              style="color:#E95420;text-decoration:none;">MIT 许可证</a> 开源。
+                    源码，部署手册与完整离线安装包均可在该仓库获取，问题与建议欢迎提交 Issue。
                 </div>
 
                 <div style="font-size:19px;font-weight:600;letter-spacing:3px;color:#ececec;
@@ -1088,47 +1088,47 @@
                 <p style="font-size:14px;color:#cfcfcf;text-indent:2em;margin-bottom:12px;">
                     本项目基于并受益于开源项目
                     <a href="https://github.com/ossrs/srs" target="_blank" rel="noopener"
-                       style="color:#E95420;text-decoration:none;">SRS（Simple Realtime Server）</a>。
+                       style="color:#E95420;text-decoration:none;">SRS，Simple Realtime Server，</a>。
                     SRS 由
                     <a href="https://github.com/winlinvip" target="_blank" rel="noopener"
-                       style="color:#E95420;text-decoration:none;">杨成立先生（Winlin）</a>
+                       style="color:#E95420;text-decoration:none;">杨成立先生，Winlin，</a>
                     发起并主持开发，采用
                     <a href="https://opensource.org/license/mit" target="_blank" rel="noopener"
                        style="color:#E95420;text-decoration:none;">MIT 许可证</a>
                     发布，是流媒体服务器领域被广泛使用的开源项目。
-                    它以简洁而完备的设计，覆盖了 RTMP 收流、HTTP-FLV / HLS 分发、Edge 集群按需回源等核心能力；
-                    本系统的实时推流、流转发与边缘分发，均建立于 SRS 扎实的架构设计与长期演进之上。
+                    它以简洁而完备的设计，覆盖了 RTMP 收流，HTTP-FLV / HLS 分发，Edge 集群按需回源等核心能力。
+                    本系统的实时推流，流转发与边缘分发，均建立于 SRS 扎实的架构设计与长期演进之上。
                 </p>
                 <p style="font-size:14px;color:#cfcfcf;text-indent:2em;margin-bottom:12px;">
                     谨此，向
                     <a href="https://github.com/winlinvip" target="_blank" rel="noopener"
                        style="color:#E95420;text-decoration:none;">杨成立先生</a>，以及
                     <a href="https://github.com/ossrs" target="_blank" rel="noopener"
-                       style="color:#E95420;text-decoration:none;">SRS 社区</a> 全体贡献者、测试者与使用者，致以最诚挚的敬意与最衷心的感谢。
-                    我也同样感谢那些在问题反馈、文档撰写、示例维护与代码审查中默默付出的社区成员——
+                       style="color:#E95420;text-decoration:none;">SRS 社区</a> 全体贡献者，测试者与使用者，致以最诚挚的敬意与最衷心的感谢。
+                    我也同样感谢那些在问题反馈，文档撰写，示例维护与代码审查中默默付出的社区成员
                     正是这些不显眼的日常工作，让一个开源项目得以长期可靠地运行，也让后来者能够安心地站在你们的肩上。
                 </p>
                 <p style="font-size:14px;color:#cfcfcf;text-indent:2em;margin-bottom:12px;">
-                    我深知：没有你们的开源工作，便没有本项目的诞生。感谢你们以长期的专注、严谨与开放精神，
+                    我深知，没有你们的开源工作，便没有本项目的诞生。感谢你们以长期的专注，严谨与开放精神
                     为众多开发者提供了可靠的基石。
                 </p>
                 <p style="font-size:14px;color:#cfcfcf;text-indent:2em;margin-bottom:0;">
-                    本系统为独立开发之衍生版本，与 OSSRS 官方无隶属关系。我在 SRS 之上所做的，
-                    是贴合局域网场景的一层封装（推流鉴权、频道管理、从机运维、观看统计与告警等），
-                    <b style="color:#fff;">并未修改 SRS 内核</b>；系统中所使用的开源组件，均遵循其各自许可证。
+                    本系统为独立开发之衍生版本，与 OSSRS 官方无隶属关系。我在 SRS 之上所做的
+                    是贴合局域网场景的一层封装，推流鉴权，频道管理，从机运维，观看统计与告警等
+                    <b style="color:#fff;">并未修改 SRS 内核</b>。系统中所使用的开源组件，均遵循其各自许可证。
                     若本系统的二次开发与改进能为社区提供参考，将是我的荣幸。
                 </p>
 
-                <!-- SRS 在本项目中的具体作用（2026-12-11 补充：让致谢更具体） -->
+                <!-- SRS 在本项目中的具体作用 261211让致谢更具体 -->
                 <div style="margin-top:20px;padding:16px 18px;background:#2d2d2d;border-radius:4px;">
                     <div style="font-size:13px;color:#dcdcdc;margin-bottom:8px;">
-                        SRS 为本项目提供了什么 · What SRS provides to this project
+                        SRS 为本项目提供了什么   What SRS provides to this project
                     </div>
                     <div style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:#b8b8b8;">
-                        <div>· <b style="color:#e6e6e6;">RTMP 收流与推流鉴权回调</b>（on_publish / on_unpublish）—— 多频道、按密钥鉴权的基础</div>
-                        <div>· <b style="color:#e6e6e6;">HTTP-FLV / HLS 分发</b> —— 浏览器低延迟观看的实现路径</div>
-                        <div>· <b style="color:#e6e6e6;">Edge 集群按需回源</b> —— 各区域从机"有人看才回源"的关键机制</div>
-                        <div>· <b style="color:#e6e6e6;">HTTP API 与静态控制台</b> —— 观看统计、运行状态与排障的数据来源</div>
+                        <div>  <b style="color:#e6e6e6;">RTMP 收流与推流鉴权回调</b>，on_publish / on_unpublish，多频道，按密钥鉴权的基础</div>
+                        <div>  <b style="color:#e6e6e6;">HTTP-FLV / HLS 分发</b>，浏览器低延迟观看的实现路径</div>
+                        <div>  <b style="color:#e6e6e6;">Edge 集群按需回源</b>，各区域从机"有人看才回源"的关键机制</div>
+                        <div>  <b style="color:#e6e6e6;">HTTP API 与静态控制台</b>，观看统计，运行状态与排障的数据来源</div>
                     </div>
                 </div>
 
@@ -1152,7 +1152,7 @@
                     I hereby express my most sincere respect and heartfelt gratitude to
                     <b style="color:#fff;">Mr. Yang Chengli</b>, and to all contributors, testers and
                     users of the SRS community. I am equally grateful to those who quietly devote
-                    themselves to issue reporting, documentation, examples and code review — such
+                    themselves to issue reporting, documentation, examples and code review，such
                     unglamorous daily work is what makes an open-source project dependable over the
                     years, and what allows newcomers to stand safely on your shoulders.
                 </p>
@@ -1172,90 +1172,90 @@
 
                 <div style="margin-top:26px;padding-top:18px;border-top:1px dashed #4a4a4a;">
                     <div style="font-size:13px;color:#dcdcdc;margin-bottom:10px;">
-                        开源项目与仓库地址 · Open-source projects &amp; repositories
+                        开源项目与仓库地址   Open-source projects &amp; repositories
                     </div>
                     <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;color:#b8b8b8;">
                         <div>
-                            <b style="color:#fff;">SRS（Simple Realtime Server）</b>
-                            <span style="color:#8a8a8a;">— 实时流媒体服务器 · 本项目核心依赖 · MIT</span><br>
+                            <b style="color:#fff;">SRS，Simple Realtime Server，</b>
+                            <span style="color:#8a8a8a;">，实时流媒体服务器   本项目核心依赖   MIT</span><br>
                             <a href="https://github.com/ossrs/srs" target="_blank" rel="noopener"
                                style="color:#E95420;text-decoration:none;">https://github.com/ossrs/srs</a>
-                            <span style="color:#777;">（本项目使用的基线：SRS 6.x，Docker 镜像 <code>ossrs/srs:6</code>）</span>
+                            <span style="color:#777;">，本项目使用的基线，SRS 6.x，Docker 镜像 <code>ossrs/srs:6</code>，</span>
                         </div>
                         <div>
                             <b style="color:#fff;">flv.js</b>
-                            <span style="color:#8a8a8a;">— 浏览器端 FLV 播放器</span><br>
+                            <span style="color:#8a8a8a;">，浏览器端 FLV 播放器</span><br>
                             <a href="https://github.com/bilibili/flv.js" target="_blank" rel="noopener"
                                style="color:#E95420;text-decoration:none;">https://github.com/bilibili/flv.js</a>
                         </div>
                         <div>
                             <b style="color:#fff;">nginx</b>
-                            <span style="color:#8a8a8a;">— 统一入口与反向代理</span><br>
+                            <span style="color:#8a8a8a;">，统一入口与反向代理</span><br>
                             <a href="https://nginx.org" target="_blank" rel="noopener"
                                style="color:#E95420;text-decoration:none;">https://nginx.org</a>
                         </div>
                         <div>
                             <b style="color:#fff;">Flask</b>
-                            <span style="color:#8a8a8a;">— 鉴权与控制台后端框架</span><br>
+                            <span style="color:#8a8a8a;">，鉴权与控制台后端框架</span><br>
                             <a href="https://github.com/pallets/flask" target="_blank" rel="noopener"
                                style="color:#E95420;text-decoration:none;">https://github.com/pallets/flask</a>
                         </div>
                         <div>
                             <b style="color:#fff;">Docker</b>
-                            <span style="color:#8a8a8a;">— 容器化运行环境</span><br>
+                            <span style="color:#8a8a8a;">，容器化运行环境</span><br>
                             <a href="https://www.docker.com" target="_blank" rel="noopener"
                                style="color:#E95420;text-decoration:none;">https://www.docker.com</a>
                         </div>
                         <div>
                             <b style="color:#fff;">Ubuntu / Python</b>
-                            <span style="color:#8a8a8a;">— 操作系统与运行语言</span><br>
+                            <span style="color:#8a8a8a;">，操作系统与运行语言</span><br>
                             <a href="https://ubuntu.com" target="_blank" rel="noopener"
                                style="color:#E95420;text-decoration:none;">https://ubuntu.com</a>
-                            &nbsp;·&nbsp;
+                            &nbsp; &nbsp;
                             <a href="https://www.python.org" target="_blank" rel="noopener"
                                style="color:#E95420;text-decoration:none;">https://www.python.org</a>
                         </div>
                     </div>
                 </div>
 
-                <!-- 许可与再分发说明（2026-12-11 补充：发仓库前的合规提醒） -->
+                <!-- 许可与再分发说明 261211发仓库前的合规提醒 -->
                 <div style="margin-top:22px;padding-top:16px;border-top:1px dashed #4a4a4a;">
                     <div style="font-size:13px;color:#dcdcdc;margin-bottom:8px;">
-                        许可与再分发 · Licensing &amp; redistribution
+                        许可与再分发   Licensing &amp; redistribution
                     </div>
                     <div style="font-size:12.5px;color:#a8a8a8;line-height:1.95;">
-                        SRS 以 <b style="color:#e6e6e6;">MIT 许可证</b> 发布，允许使用、修改与再分发，
-                        但要求保留原始版权声明与许可证文本。本系统作为其衍生应用，在对外分发时同样保留上述声明；
-                        完整许可证文本见部署包目录中的 <b style="color:#e6e6e6;">LICENSE</b>（本项目 MIT 许可证）、
-                        <b style="color:#e6e6e6;">NOTICE</b>（第三方声明）与
-                        <b style="color:#e6e6e6;">THIRD-PARTY-LICENSES/</b>（第三方许可原文）。
-                        其余开源组件（flv.js、nginx、Flask、Docker、Python 等）分别遵循其各自许可证，
+                        SRS 以 <b style="color:#e6e6e6;">MIT 许可证</b> 发布，允许使用，修改与再分发
+                        但要求保留原始版权声明与许可证文本。本系统作为其衍生应用，在对外分发时同样保留上述声明。
+                        完整许可证文本见部署包目录中的 <b style="color:#e6e6e6;">LICENSE</b>，本项目 MIT 许可证
+                        <b style="color:#e6e6e6;">NOTICE</b>，第三方声明，与
+                        <b style="color:#e6e6e6;">THIRD-PARTY-LICENSES/</b>，第三方许可原文。
+                        其余开源组件，flv.js，nginx，Flask，Docker，Python 等，分别遵循其各自许可证
                         具体条款以各项目仓库中的 LICENSE 文件为准。
                     </div>
                 </div>
 
                 <!-- 作者的话 -->
                 <div style="margin-top:22px;padding-top:16px;border-top:1px dashed #4a4a4a;">
-                    <div style="font-size:13px;color:#dcdcdc;margin-bottom:8px;">作者的话 · A note from the author</div>
+                    <div style="font-size:13px;color:#dcdcdc;margin-bottom:8px;">作者的话   A note from the author</div>
                     <div style="font-size:13px;color:#b8b8b8;line-height:1.95;">
-                        本系统是一套面向局域网的直播实践：一台主机收流，若干台从机把画面送到各区域，
+                        本系统是一套面向局域网的直播实践，一台主机收流，若干台从机把画面送到各区域
                         观众无需安装任何软件。它能稳定运行，首先要归功于 SRS 与整个开源生态。<br>
-                        本系统已在 GitHub 开源（MIT），欢迎参考与交流；发现问题或有改进建议，欢迎在仓库提 issue，我会尽量回复。
+                        本系统已在 GitHub 开源，MIT，欢迎参考与交流。发现问题或有改进建议，欢迎在仓库提 issue，我会尽量回复。
                     </div>
                 </div>
 
                 <div style="margin-top:22px;padding-top:14px;border-top:1px dashed #4a4a4a;
                             font-size:12px;color:#7a7a7a;">
-                    本致谢随 v2.0 起生效 · 2026-12 · 由作者撰写<br>
-                    Effective since v2.0 · December 2026 · Written by the author
+                    本致谢随 v2.0 起生效   2026-12   由作者撰写<br>
+                    Effective since v2.0   December 2026   Written by the author
                 </div>
             </div>
         </section>
     </div>
 
     <footer>
-        直播控制台 · 单文件自包含页面，不依赖任何外部 CDN。<br>
-        数据来源：SRS HTTP API（1985）、宿主控制服务（<code>/control/</code>、<code>/check</code>、<code>/admin/</code>）。
+        直播控制台   单文件自包含页面，不依赖任何外部 CDN。<br>
+        数据来源，SRS HTTP API，1985，宿主控制服务，<code>/control/</code>，<code>/check</code>，<code>/admin/</code>。
     </footer>
 </div>
 
@@ -1263,7 +1263,7 @@
 <div id="settingsPanel" class="overlay">
     <div class="panel">
         <h3>修改推流密钥</h3>
-        <input type="text" id="newSecretInput" placeholder="输入新密钥（至少 3 位）">
+        <input type="text" id="newSecretInput" placeholder="输入新密钥，至少 3 位，">
         <div class="msg" id="settingsMsg"></div>
         <div class="btns">
             <button onclick="closeSettings()">取消</button>
@@ -1272,16 +1272,16 @@
     </div>
 </div>
 
-<!-- ===== 修改登录密码（网页端只能改；重置在服务器本机的 liveconfig）===== -->
+<!-- ===== 修改登录密码，网页端只能改。重置在服务器本机的 liveconfig，===== -->
 <div id="pwdPanel" class="overlay">
     <div class="panel">
         <h3>修改登录密码</h3>
         <input type="password" id="pwdCurrent" placeholder="当前密码" autocomplete="current-password">
-        <input type="password" id="pwdNew" placeholder="新密码（至少 6 位）" autocomplete="new-password">
+        <input type="password" id="pwdNew" placeholder="新密码，至少 6 位，" autocomplete="new-password">
         <input type="password" id="pwdNew2" placeholder="再输一次新密码" autocomplete="new-password">
         <div class="msg" id="pwdMsg"></div>
         <div class="muted" style="margin-bottom:14px">
-            忘记密码时：在服务器本机上敲 <code>liveconfig</code>，可以把密码重置为默认值。
+            忘记密码时，在服务器本机上执行 <code>liveconfig</code>，可以把密码重置为默认值。
         </div>
         <div class="btns">
             <button onclick="closePwdPanel()">取消</button>
@@ -1290,11 +1290,11 @@
     </div>
 </div>
 
-<!-- ===== 踢出连接：自定义确认框（不用 window.confirm） ===== -->
+<!-- ===== 踢出连接，自定义确认框，不用 window.confirm，===== -->
 <div id="kickPanel" class="overlay">
     <div class="panel">
         <h3>踢出连接</h3>
-        <div class="modal-text">确定要断开这个连接吗？该观众/推流会立刻掉线。</div>
+        <div class="modal-text">确定要断开这个连接吗。该观众/推流会立刻掉线。</div>
         <div class="kick-info">
             <div class="kick-info-row"><span class="label">IP</span><span class="value" id="kickInfoIp">-</span></div>
             <div class="kick-info-row"><span class="label">ID</span><span class="value" id="kickInfoId">-</span></div>
@@ -1308,11 +1308,11 @@
     </div>
 </div>
 
-<!-- ===== 通用确认框（重启服务 / 恢复默认封面） ===== -->
+<!-- ===== 通用确认框，重启服务 / 恢复默认封面，===== -->
 <div id="confirmPanel" class="overlay">
     <div class="panel">
         <h3 id="confirmTitle">重启服务</h3>
-        <div class="modal-text" id="confirmText">将重启 SRS、nginx、鉴权服务，直播会中断几秒，确定吗？</div>
+        <div class="modal-text" id="confirmText">将重启 SRS，nginx，鉴权服务，直播会中断几秒，确定吗。</div>
         <div class="btns">
             <button id="confirmCancelBtn" onclick="closeConfirm()">取消</button>
             <button id="restartConfirmBtn" class="btn-danger" onclick="doConfirmAction()">确定重启</button>
@@ -1320,8 +1320,8 @@
     </div>
 </div>
 
-<!-- ===== 浮动提示（右上角；在 .wrap 之外：它是浮层，不参与布局）
-     内容由 showToast() 填；× 按钮可以提前关掉，不用等它自己消失。 ===== -->
+<!-- ===== 浮动提示，右上角。在 .wrap 之外，它是浮层，不参与布局
+     内容由 showToast() 填。× 按钮可以提前关掉，不用等它自己消失。===== -->
 <div id="toast">
     <span id="toastMsg"></span>
     <button id="toastX" type="button" title="关掉这条提示" aria-label="关闭提示" onclick="hideToast()">&#10005;</button>
@@ -1330,11 +1330,11 @@
 
 <!-- ============================================================
      配置区
-     占位符由部署脚本替换，请勿删除：__STREAM_SECRET__
-     地址与端口不再写死：全部取自"当前访问地址"（即浏览器地址栏）。
-     所以换服务器 IP、换端口之后，本页面自动就是对的，不必重新部署。
-     SRS API 已取消密码：它只监听回环地址，且 /api/ 由 nginx 的网页密码把关，
-     所以本页既不保存、也不发送 API 密码了（少一个要维护的秘密）。
+     占位符由部署脚本替换，请勿删除，__STREAM_SECRET__
+     地址与端口不再固定，全部取自"当前访问地址"，即浏览器地址栏。
+     所以换服务器 IP，换端口之后，本页面自动就是对的，不必重新部署。
+     SRS API 已取消密码，它只监听回环地址，且 /api/ 由 nginx 的网页密码把关
+     所以本页既不保存，也不发送 API 密码了，少一个要维护的秘密。
      ============================================================ -->
 <script>
     var CUR_HOST = location.hostname;        // 例如 192.168.124.27
@@ -1342,11 +1342,11 @@
     var CUR_PORT = location.port || (location.protocol === 'https:' ? '443' : '80');
     var CUR_IS_LOCAL = /^(localhost|127\.|\[?::1\]?)$/i.test(CUR_HOST);
 
-    // 2026-10-21 用户反馈：在服务器本机用 127.0.0.1 打开控制台时，页面上的
-    // 「主机」那一行、推流/拉流地址都显示 127.0.0.1 —— 那个地址拿到别的机器上用不了。
-    // 所以再记一个"安装时探测到的局域网 IP"（部署脚本渲染进 __SERVER_IP__），
-    // **只在"本机打开"这一种情况下**拿它顶替显示与拼地址；别人从局域网打开时
-    // 一切照旧按地址栏来（地址栏就是对的）。
+    // 261021在服务器本机用 127.0.0.1 打开控制台时，页面上的
+    // 主机那一行，推流/拉流地址都显示 127.0.0.1，那个地址拿到别的机器上用不了。
+    // 所以再记一个"安装时探测到的局域网 IP"，部署脚本渲染进 __SERVER_IP__
+    // 只在"本机打开"这一种情况下拿它顶替显示与拼地址。别人从局域网打开时
+    // 一切照旧按地址栏来，地址栏就是对的。
     var SERVER_LAN_IP = '__SERVER_IP__';
     if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(SERVER_LAN_IP) || /^127\./.test(SERVER_LAN_IP)) {
         SERVER_LAN_IP = '';
@@ -1358,7 +1358,7 @@
 
     var CONFIG = {
         defaultStreamKey: '__STREAM_SECRET__',
-        // 下面三项仅作兜底，真正拼地址时一律用 CUR_ORIGIN / CUR_HOST
+        // 下面三项仅作备用，真正拼地址时一律用 CUR_ORIGIN / CUR_HOST
         serverIP: CUR_HOST,
         watchPort: CUR_PORT,
         apiPort: CUR_PORT,
@@ -1371,14 +1371,14 @@
     (function () {
         var node = document.getElementById('curAddr');
         if (node) {
-            node.textContent = '当前地址 ' + location.host + (CUR_IS_LOCAL ? '（本机）' : '');
+            node.textContent = '当前地址 ' + location.host + (CUR_IS_LOCAL ? '，本机，' : '');
             if (CUR_IS_LOCAL && SERVER_LAN_IP) {
-                // 本机打开时把局域网地址一起写出来：这行下面显示的所有地址都用它
+                // 本机打开时把局域网地址一起写出来，这行下面显示的所有地址都用它
                 node.textContent += '｜局域网 ' + SERVER_LAN_IP +
                     (location.port ? ':' + location.port : '');
             }
             node.title = CUR_IS_LOCAL
-                ? '你是在服务器本机上打开的；别人要用的地址是服务器的局域网 IP。'
+                ? '你是在服务器本机上打开的。别人要用的地址是服务器的局域网 IP。'
                 : '推流地址就是按这个地址算出来的。';
         }
         var ncl = document.getElementById('nativeConsoleLink');
@@ -1391,13 +1391,13 @@
 </script>
 
 <!-- ============================================================
-     脚本块 1：基础工具 / 密钥管理 / 推流信息
+     脚本块 1，基础工具 / 密钥管理 / 推流信息
      ============================================================ -->
 <script>
     // ============================================================
-    //  基础工具（XSS 防护：所有接口字符串进 innerHTML 前必须转义）
+    //  基础工具，XSS 防护，所有接口字符串进 innerHTML 前必须转义
     // ============================================================
-    // HTML 转义：至少处理 & < >，避免后端返回内容破坏结构
+    // HTML 转义，至少处理 & < >，避免后端返回内容破坏结构
     function escapeHtml(str) {
         if (str === null || str === undefined) return '';
         return String(str)
@@ -1405,7 +1405,7 @@
             .replace(/</g, '&lt;')
             .replace(/>/g, '&gt;');
     }
-    // HTML 属性转义：复用 escapeHtml，再补引号，供 data-* 属性使用
+    // HTML 属性转义，复用 escapeHtml，再补引号，供 data-* 属性使用
     function escapeAttr(str) {
         return escapeHtml(str).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
@@ -1440,22 +1440,22 @@
         return formatSpeedKbps(kbps);
     }
 
-    // 接口基址：走 nginx 的 /api/ 代理（与页面同源，凭据由浏览器自动带上）。
-    // 不写死 IP/端口，直接用当前访问地址，换环境后依然正确。
+    // 接口基址，走 nginx 的 /api/ 代理，与页面同源，凭据由浏览器自动带上。
+    // 不固定 IP/端口，直接用当前访问地址，换环境后依然正确。
     function getApiUrl(endpoint) {
         return CUR_ORIGIN + endpoint + (endpoint.indexOf('?') === -1 ? '?' : '&') + '_=' + Date.now();
     }
-    // 不再自己拼 Authorization 头。两个理由：
-    //   1) SRS API 已取消密码（它只听回环，/api/ 由 nginx 的网页密码把关）；
+    // 不再自己拼 Authorization 头。两个理由
+    //   1) SRS API 已取消密码，它只听回环，/api/ 由 nginx 的网页密码把关。
     //   2) 以前自己拼头会把 nginx 的凭据顶掉，造成"网页密码和 API 密码
     //      必须设成一样，否则控制台读不到数据"这种隐性耦合。
     // 现在交给浏览器自动带上同源的网页登录凭据即可。
-    // 宿主控制服务（同源，凭据由浏览器自动带上）
+    // 宿主控制服务，同源，凭据由浏览器自动带上
     function controlUrl(path) {
         return CUR_ORIGIN + path;
     }
 
-    // 会话过期或被退出时：把浏览器送到登录页，并记住当前页
+    // 会话过期或被退出时，把浏览器送到登录页，并记住当前页
     function gotoLogin() {
         if (location.pathname === '/login') return;
         var here = location.pathname + location.search;
@@ -1464,14 +1464,14 @@
     function doLogout() { location.href = '/logout'; }
 
     // 页面被关掉时通知服务器一声。
-    // 不这样做的话，浏览器（尤其开了"继续上次浏览"的 Chrome）可能把会话
+    // 不这样做的话，浏览器，尤其开了"继续上次浏览"的 Chrome，可能把会话
     // Cookie 留到下次打开，表现为"关掉页面再打开居然不用输密码"。
     // 刷新同样会触发这个事件，服务端用几秒的宽限期区分"刷新"和"关掉"。
     window.addEventListener('pagehide', function () {
         try { navigator.sendBeacon('/leaving'); } catch (e) {}
     });
 
-    // JSON 取数：HTTP 状态或 code 非 0 一律抛错
+    // JSON 取数，HTTP 状态或 code 非 0 一律抛错
     function fetchJson(url, opts) {
         return fetch(url, opts || {}).then(function (res) {
             if (res.status === 401) { gotoLogin(); throw new Error('未登录'); }
@@ -1485,7 +1485,7 @@
         });
     }
 
-    // 读取 SRS 自报速率（优先瞬时字段，回退到 30 秒窗口）
+    // 读取 SRS 自报速率，优先瞬时字段，回退到 30 秒窗口
     function srsKbpsOf(c) {
         var k = (c && c.kbps) || {};
         return {
@@ -1497,9 +1497,9 @@
     // ============================================================
     //  轻提示 / 全屏
     // ============================================================
-    // 提示条：右上角浮动，4 秒后自动消失；也可以点它上面的 × 提前关掉。
-    // 自动消失的"计时"和底部那条进度条是同一个动画（#toastBar，见样式表），
-    // 动画跑完 = 该收起来了 —— 这样进度条走到哪、还剩多久，一眼就对得上。
+    // 提示条，右上角浮动，4 秒后自动消失。也可以点它上面的 × 提前关掉。
+    // 自动消失的"计时"和底部那条进度条是同一个动画，#toastBar，见样式表
+    // 动画运行完 = 该收起了，这样进度条走到哪，还剩多久，一眼就对得上。
     var TOAST_MS = 4000;
     var toastTimer = null;
     var toastOn = true;
@@ -1509,7 +1509,7 @@
         if (!t) return;
         t.className = '';
         toastOn = false;
-        // 隐藏后把进度条动画重置掉，否则下次显示时它已经"跑完"了、不会重新计时
+        // 隐藏后把进度条动画重置掉，否则下次显示时它已经"运行完"了，不会重新计时
         setTimeout(function () { toastOn = true; }, 260);
     }
     function showToast(msg, ok) {
@@ -1520,10 +1520,10 @@
         t.className = 'show' + (ok === false ? ' bad' : '');
         toastOn = true;
         if (toastTimer) clearTimeout(toastTimer);
-        // 兜底：万一动画事件没来（动画被浏览器设置关掉等），也不会永远挂在上面
+        // 备用方案，万一动画事件没来，动画被浏览器设置关掉等，也不会永远挂在上面
         toastTimer = setTimeout(hideToast, TOAST_MS + 5000);
     }
-    // 进度条跑完 → 自动收起来
+    // 进度条运行完，自动收起
     (function () {
         var t = el('toast');
         if (!t) return;
@@ -1576,7 +1576,7 @@
             document.execCommand('copy');
             flashCopied(btn);
         } catch (e) {
-            showToast('复制失败，请手动复制：' + text, false);
+            showToast('复制失败，请手动复制，' + text, false);
         }
         document.body.removeChild(textarea);
     }
@@ -1596,7 +1596,7 @@
         updateStreamInfo();
     }
     function updateStreamInfo() {
-        // 推流频道表：2026-10-21 起从后端读（/control/channels），不再是写死的单路
+        // 推流频道表，261021从后端读，/control/channels，不再是固定的单路
         loadChannels();
     }
 
@@ -1606,7 +1606,7 @@
         fetchJson('/control/channels').then(function (j) {
             renderChannelRows(j.channels || []);
         }).catch(function (e) {
-            tb.innerHTML = '<tr><td colspan="3" class="loading">读取频道失败：' +
+            tb.innerHTML = '<tr><td colspan="3" class="loading">读取频道失败，' +
                 escapeHtml(String(e.message || e)) + '</td></tr>';
         });
     }
@@ -1628,49 +1628,49 @@
     }
 
     function addChannel() {
-        var name = prompt('新频道的流名（只能字母、数字、下划线、短横线）\n留空 = 随机生成一个难猜的', '');
+        var name = prompt('新频道的流名，只能字母，数字，下划线，短横线，\n留空 = 随机生成一个难猜的', '');
         if (name === null) return;
         channelPost({ action: 'add', name: (name || '').trim(), public: false }).then(function () {
-            showToast('频道已新增（默认私有）', true);
+            showToast('频道已新增，默认私有，', true);
             loadChannels();
-        }).catch(function (e) { showToast('新增失败：' + e.message, false); });
+        }).catch(function (e) { showToast('新增失败，' + e.message, false); });
     }
 
     function renameChannel(name) {
-        var nn = prompt('把「' + name + '」改成新的流名：\n留空 = 随机生成一个难猜的\n注意：改名后旧链接立即失效', '');
+        var nn = prompt('把' + name + '改成新的流名，\n留空 = 随机生成一个难猜的\n注意，改名后旧链接立即失效', '');
         if (nn === null) return;
         channelPost({ action: 'rename', name: name, new_name: (nn || '').trim() }).then(function () {
             showToast('已改名，旧链接失效', true);
             loadChannels();
-        }).catch(function (e) { showToast('改名失败：' + e.message, false); });
+        }).catch(function (e) { showToast('改名失败，' + e.message, false); });
     }
 
     function changeChannelSecret(name) {
-        var s = prompt('给「' + name + '」换一把新密钥：\n留空 = 随机生成', '');
+        var s = prompt('给' + name + '换一把新密钥，\n留空 = 随机生成', '');
         if (s === null) return;
         channelPost({ action: 'secret', name: name, secret: (s || '').trim() }).then(function () {
             showToast('密钥已更新', true);
             loadChannels();
-        }).catch(function (e) { showToast('改密钥失败：' + e.message, false); });
+        }).catch(function (e) { showToast('改密钥失败，' + e.message, false); });
     }
 
     function toggleChannelPublic(name, pub) {
         channelPost({ action: 'public', name: name, public: pub }).then(function () {
             showToast(pub ? '已设为公开' : '已设为私有', true);
             loadChannels();
-        }).catch(function (e) { showToast('操作失败：' + e.message, false); });
+        }).catch(function (e) { showToast('操作失败，' + e.message, false); });
     }
 
     function deleteChannel(name) {
-        if (!confirm('确定删除频道「' + name + '」？\n推流地址和观看链接会立即失效。')) return;
+        if (!confirm('确定删除频道' + name + '。\n推流地址和观看链接会立即失效。')) return;
         channelPost({ action: 'delete', name: name }).then(function () {
             showToast('已删除', true);
             loadChannels();
-        }).catch(function (e) { showToast('删除失败：' + e.message, false); });
+        }).catch(function (e) { showToast('删除失败，' + e.message, false); });
     }
 
-    // 推流频道表：每个频道两行 —— 上面名字/属性/按钮，下面「推流」「拉流」两条地址
-    //   流名就是观看入口：改流名等于换一个只有拿到新链接的人才能看的地址
+    // 推流频道表，每个频道两行，上面名字/属性/按钮，下面推流拉流两条地址
+    //   流名就是观看入口，改流名等于换一个只有拿到新链接的人才能看的地址
     function renderChannelRows(list) {
         var tb = el('chanRows');
         if (!tb) return;
@@ -1680,8 +1680,8 @@
         }
         tb.innerHTML = list.map(function (c, i) {
             var isDefault = (c.name === 'livestream');
-            // SHOW_HOST / SHOW_ORIGIN：本机打开时它们是服务器的局域网地址（见文件开头的说明），
-            // 其它情况等于 CUR_HOST / CUR_ORIGIN —— 所以这里复制出来的地址拿到别的机器都能用。
+            // SHOW_HOST / SHOW_ORIGIN，本机打开时它们是服务器的局域网地址，见文件开头的说明
+            // 其它情况等于 CUR_HOST / CUR_ORIGIN，所以这里复制出来的地址拿到别的机器都能用。
             var push = 'rtmp://' + SHOW_HOST + '/live/' + c.name + '?secret=' + c.secret;
             var pull = SHOW_ORIGIN + '/live/' + c.name + '.flv';
             var play = SHOW_ORIGIN + '/players/index.html?autostart=true&stream=' + c.name;
@@ -1728,8 +1728,8 @@
         if (node) window.open(node.textContent, '_blank');
     }
 
-    // ===== 导航页「SRS 原生播放器」入口的开关 =====
-    // 状态用一个标记文件表示（放在免密的 /players/ 下），
+    // ===== 导航页SRS 原生播放器入口的开关 =====
+    // 状态用一个标记文件表示，放在免密的 /players/ 下
     // 所以导航页自己 HEAD 一下就能决定要不要显示按钮，不需要新增接口。
     var NATIVE_FLAG_URL = '/players/native-player.on';
 
@@ -1738,13 +1738,13 @@
         if (!node) return;
         fetch(NATIVE_FLAG_URL + '?_=' + Date.now(), { method: 'HEAD', cache: 'no-store' })
             .then(function (r) {
-                node.textContent = r.ok ? '已显示' : '已隐藏（默认）';
+                node.textContent = r.ok ? '已显示' : '已隐藏，默认，';
                 node.style.color = r.ok ? '#8fbf5f' : '#888';
             })
             .catch(function () { node.textContent = '查询失败'; });
     }
 
-    // ===== 修改登录密码（只改，不重置）=====
+    // ===== 修改登录密码，只改，不重置，=====
     var pwdBusy = false;
 
     function openPwdPanel() {
@@ -1781,7 +1781,7 @@
 
         pwdBusy = true;
         var btn = el('pwdSaveBtn');
-        if (btn) { btn.disabled = true; btn.textContent = '保存中…'; }
+        if (btn) { btn.disabled = true; btn.textContent = '保存中'; }
 
         fetch(controlUrl('/control/password'), {
             method: 'POST',
@@ -1795,7 +1795,7 @@
             .then(function (j) {
                 if (j && j.ok) {
                     msg.style.color = '#6bbf59';
-                    msg.textContent = (j.message || '密码已修改') + '（即将跳到登录页）';
+                    msg.textContent = (j.message || '密码已修改') + '，即将跳到登录页，';
                     setTimeout(function () { location.href = '/login'; }, 1600);
                 } else {
                     pwdBusy = false;
@@ -1821,7 +1821,7 @@
     }
 
     // ============================================================
-    //  告警页签（读配置 / 保存 / 发测试）
+    //  告警页签，读配置 / 保存 / 发测试
     // ============================================================
     function val(id) { var n = el(id); return (n && n.value) ? n.value.trim() : ''; }
     function setChecked(id, on) { var n = el(id); if (n) n.checked = !!on; }
@@ -1838,8 +1838,8 @@
             .catch(function () { showToast('读取告警配置失败', false); });
     }
 
-    // 2026-11-26 多地址：收件人 / 机器人都是列表，每个可单独启用、测试、删除。
-    // 页面上不保存机器人完整网址（只显示掩码），改名字/启停时后端按 index 保留原网址。
+    // 261126多地址，收件人 / 机器人都是列表，每个可单独启用，测试，删除。
+    // 页面上不保存机器人完整网址，只显示掩码，改名字/启停时后端按 index 保留原网址。
     var alertEmailList = [];
     var alertBots = { wecom: [], feishu: [] };
 
@@ -1848,7 +1848,7 @@
         return '<div style="display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px dashed #eee">' +
             '<input type="checkbox" ' + (t.enabled ? 'checked' : '') +
                 ' onchange="toggleBot(\'' + ch + '\',' + i + ',this.checked)">' +
-            '<span style="flex:1;word-break:break-all">' + escapeHtml(t.name || '（未命名）') +
+            '<span style="flex:1;word-break:break-all">' + escapeHtml(t.name || '，未命名，') +
                 ' <span class="muted" style="font-size:11px">' + escapeHtml(urlText) + '</span></span>' +
             '<button class="btn-xs" onclick="testAlert(\'' + ch + '\',' + i + ')">测试这个</button>' +
             '<button class="btn-xs" onclick="delBot(\'' + ch + '\',' + i + ')">删除</button>' +
@@ -1932,7 +1932,7 @@
         if (el('emailPort')) el('emailPort').value = e.smtp_port || 465;
         if (el('emailSender')) el('emailSender').value = e.sender || '';
         if (el('emailPass')) el('emailPass').value = '';
-        if (el('emailPass')) el('emailPass').placeholder = e.auth_set ? '已设置（不显示）；留空则不改' : '尚未设置';
+        if (el('emailPass')) el('emailPass').placeholder = e.auth_set ? '已设置，不显示。留空则不改' : '尚未设置';
         alertEmailList = (e.recipients_list || []).map(function (t) {
             return { name: t.name || '', addr: t.addr || '', enabled: t.enabled !== false };
         });
@@ -1976,11 +1976,11 @@
                 if (t.url) {
                     return { name: t.name || '', url: t.url, enabled: t.enabled !== false };
                 }
-                // 已有机器人：只带 index + keep，后端按 index 保留原网址
+                // 已有机器人，只带 index + keep，后端按 index 保留原网址
                 return { keep: true, index: i, name: t.name || '', enabled: t.enabled !== false };
             });
         } else if (channel === 'autotrigger') {
-            // 自动触发：目前只暴露总开关；检查项范围（服务/磁盘）走服务器默认值
+            // 自动触发，目前只暴露总开关。检查项范围，服务/磁盘，走服务器默认值
             body.service_check = true;
             body.disk_check = true;
         }
@@ -1989,7 +1989,7 @@
 
     function runAlertCheck() {
         var box = el('atCheckResult');
-        if (box) box.textContent = '正在检查…';
+        if (box) box.textContent = '正在检查';
         fetchJson(controlUrl('/control/alert/check'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -1997,13 +1997,13 @@
         }).then(function (j) {
             if (!j || !j.ok) { if (box) box.textContent = (j && j.message) || '检查失败'; return; }
             if (!box) return;
-            var lines = [j.summary + '（' + (j.checked_at || '') + '）'];
+            var lines = [j.summary + '，' + (j.checked_at || '') + '，'];
             (j.items || []).forEach(function (it) {
-                lines.push((it.ok ? '正常' : '**异常**') + '  ' + it.title + '：' + it.detail);
+                lines.push((it.ok ? '正常' : '**异常**') + '  ' + it.title + '，' + it.detail);
             });
             box.textContent = lines.join('\n');
         }).catch(function (e) {
-            if (box) box.textContent = '检查失败：' + ((e && e.message) || '');
+            if (box) box.textContent = '检查失败，' + ((e && e.message) || '');
         });
     }
 
@@ -2015,7 +2015,7 @@
         }).then(function (j) {
             if (j && j.ok) { showToast('已保存', true); loadAlertConfig(); }
             else { showToast((j && j.message) || '保存失败', false); }
-        }).catch(function (e) { showToast('保存失败：' + ((e && e.message) || ''), false); });
+        }).catch(function (e) { showToast('保存失败，' + ((e && e.message) || ''), false); });
     }
 
     function testAlert(channel, index) {
@@ -2036,7 +2036,7 @@
             });
         }).then(function (j) {
             if (j) { showToast(j.message || (j.ok ? '已发出' : '发送失败'), !!j.ok); if (j.ok) loadAlertConfig(); }
-        }).catch(function (e) { showToast('测试失败：' + ((e && e.message) || ''), false); });
+        }).catch(function (e) { showToast('测试失败，' + ((e && e.message) || ''), false); });
     }
 
     window.addEmailRecipient = addEmailRecipient;
@@ -2047,10 +2047,10 @@
     window.toggleBot = toggleBot;
 
     // ============================================================
-    //  录制页签（开关 / 文件列表 / 磁盘占用 / 近满横幅）
+    //  录制页签，开关 / 文件列表 / 磁盘占用 / 近满横幅
     // ============================================================
     var recFiles = [];
-    var recOn = false;          // 当前是否在录制（按钮要按它显示/变红）
+    var recOn = false;          // 当前是否在录制，按钮要按它显示/变红
     var recAuto = false;        // 是否开了"自动录制"
 
     function fmtSize(n) {
@@ -2079,7 +2079,7 @@
     }
 
     function setClassFlag(id, cls, on) {
-        // 只增删一个类名，不动别的（页签的 active 由 switchTab 管，别互相踩）
+        // 只增删一个类名，不动别的，页签的 active 由 switchTab 管，避免相互干扰
         var n = el(id);
         if (!n) return;
         var has = (' ' + n.className + ' ').indexOf(' ' + cls + ' ') >= 0;
@@ -2088,7 +2088,7 @@
     }
 
     function setBtnFlag(n, cls, on) {
-        // 跟 setClassFlag 一样，只增删一个类名（按钮上同时挂着 btn-xs / rec-toggle，别弄丢）
+        // 跟 setClassFlag 一样，只增删一个类名，按钮上同时挂着 btn-xs / rec-toggle，不要丢失
         if (!n) return;
         var has = (' ' + n.className + ' ').indexOf(' ' + cls + ' ') >= 0;
         if (on && !has) n.className = (n.className + ' ' + cls).trim();
@@ -2097,52 +2097,52 @@
 
     function renderRecords(j) {
         var on = !!j.enabled;
-        // 关键：**"开关开着"不等于"正在录"**。真正的"正在录制"看有没有 .tmp 文件
-        // （SRS 正在往盘里写才有 .tmp）。自动录制开着但没人推流时是"待命"，
-        // 不能显示成"正在录制"（用户 2026-10-10 反馈的正是这个）。
+        // 关键，"开关开着"不等于"正在录"。真正的"正在录制"看有没有 .tmp 文件
+        //SRS 正在往盘里写才有 .tmp。自动录制开着但没人推流时是"待命"
+        // 不能显示成"正在录制" 261010的正是这个。
         var recording = !!j.recording;
         recAuto = !!j.auto;
         if (el('recAutoChk')) el('recAutoChk').checked = recAuto;
         if (el('recState')) {
             el('recState').textContent = recording
                 ? (recAuto ? '● 自动录制中' : '● 录制进行中')
-                : (recAuto ? '自动录制已开启（等推流）'
-                           : (on ? '录制已开启（等推流）' : '未录制'));
+                : (recAuto ? '自动录制已开启，等推流，'
+                           : (on ? '录制已开启，等推流，' : '未录制'));
         }
-        // 红点只在**真的在录**的时候闪；"自动录制待命（还没流）"不该闪
+        // 红点只在真的在录的时候闪。"自动录制待命，还没流，"不该闪
         setClassFlag('recState', 'recording', recording);
         setClassFlag('recordTab', 'recording', recording);
         if (el('recTabDot')) el('recTabDot').style.display = recording ? 'inline-block' : 'none';
-        // 一个按钮当开关（顶部工具条 + 录制页签各一个，一起管）
+        // 一个按钮当开关，顶部工具条 + 录制页签各一个，一起管
         recOn = on;
-        // 按钮上的字 =「按下去会发生什么」，所以要同时看两个状态，不能只看"正在录"：
-        //   recAuto                 → 按下去是关自动录制
-        //   on 且 recording         → 正在录，按下去停止
-        //   on 且还没流（armed）     → 录制已开启、等推流，按下去也是停止（否则 30 秒一刷新
-        //                             按钮就退回「开始录制」，用户按了没反应、以为坏了）
-        //   都关着                   → 按下去开始录制
+        // 按钮上的字 =按下去会发生什么，所以要同时看两个状态，不能只看"正在录"
+        //   recAuto，按下去是关自动录制
+        //   on 且 recording，正在录，按下去停止
+        //   on 且还没流，armed，录制已开启，等推流，按下去也是停止，否则 30 秒一刷新
+        //                             按钮就退回开始录制，用户按了无响应，以为出现故障
+        //   都关着，按下去开始录制
         var armed = on && !recording && !recAuto;
         var label = recAuto ? '关闭自动录制'
-                            : (recording ? '停止录制' : (on ? '停止录制（等推流）' : '开始录制'));
+                            : (recording ? '停止录制' : (on ? '停止录制，等推流，' : '开始录制'));
         var btns = document.querySelectorAll('.rec-toggle');
         for (var bi = 0; bi < btns.length; bi++) {
             btns[bi].textContent = label;
             btns[bi].title = recAuto ? '点击＝关掉自动录制并停止录制'
                                      : (recording ? '点击＝停止录制并保存文件'
-                                                  : (on ? '录制已开启，正在等推流；点击＝停止录制（不用等推流）'
-                                                        : '点击＝开始录制（正在直播的话立刻生效）'));
-            // 深红＝真的在录；暗红＝开着还没流。两种都"看起来是按下去的"
+                                                  : (on ? '录制已开启，正在等推流。点击＝停止录制，不用等推流，'
+                                                        : '点击＝开始录制，正在直播的话立刻生效，'));
+            // 深红＝真的在录。暗红＝开着还没流。两种都"看起来是按下去的"
             setBtnFlag(btns[bi], 'btn-rec-on', recording);
             setBtnFlag(btns[bi], 'btn-rec-armed', armed);
         }
         if (el('recDir')) el('recDir').textContent = j.dir || '/opt/live/records';
         if (el('recHint')) {
             el('recHint').textContent = recAuto
-                ? (recording ? '自动录制中：正在录，流一停会自动收尾。'
-                             : '自动录制已开启：现在还没有流，一旦有人推流就会自动开始录。')
-                : (recording ? '正在录制：现在推流的内容会被保存下来。'
+                ? (recording ? '自动录制中，正在录，流一停会自动收尾。'
+                             : '自动录制已开启，现在还没有流，一旦有人推流就会自动开始录。')
+                : (recording ? '正在录制，现在推流的内容会被保存下来。'
                              : (on ? '录制已开启，等推流开始就会录。'
-                                   : '录制已停止：现在推流不会被保存。点【开始录制】后，对正在进行中的直播也立刻生效。'));
+                                   : '录制已停止，现在推流不会被保存。点开始录制后，对正在进行中的直播也立刻生效。'));
         }
 
         var d = j.disk || {};
@@ -2153,16 +2153,16 @@
         }
         if (el('recDisk')) {
             el('recDisk').textContent = '总 ' + (d.total_h || '-') + '，已用 ' + (d.used_h || '-') +
-                '（' + pct + '%），可用 ' + (d.free_h || '-');
+                '，' + pct + '%，可用 ' + (d.free_h || '-');
         }
         if (el('srvRecDisk')) {
-            el('srvRecDisk').textContent = '录制存储：总 ' + (d.total_h || '-') + '，已用 ' +
-                (d.used_h || '-') + '（' + pct + '%），可用 ' + (d.free_h || '-') +
-                (j.warn ? ' —— 快满了' : '');
+            el('srvRecDisk').textContent = '录制存储，总 ' + (d.total_h || '-') + '，已用 ' +
+                (d.used_h || '-') + '，' + pct + '%，可用 ' + (d.free_h || '-') +
+                (j.warn ? '，快满了' : '');
         }
 
-        var warnText = '注意：录制存储已用到 ' + pct + '%（超过 ' + (j.warn_pct || 90) +
-            '%），快满了。请尽快导出并删除旧录制，否则新的录制会写不进去。';
+        var warnText = '注意，录制存储已用到 ' + pct + '%，超过 ' + (j.warn_pct || 90) +
+            '%，快满了。请尽快导出并删除旧录制，否则新的录制会写不进去。';
         ['recWarn', 'globalWarn'].forEach(function (id) {
             var n = el(id);
             if (!n) return;
@@ -2196,17 +2196,17 @@
         }
         if (el('recSummary')) {
             el('recSummary').textContent = '共 ' + (j.count || 0) + ' 个文件，合计 ' +
-                (j.total_size_h || '0 B') + '；正在录制 ' + pending.length + ' 个。';
+                (j.total_size_h || '0 B') + '。正在录制 ' + pending.length + ' 个。';
         }
     }
 
     function toggleRecord(on) {
-        // 自动录制开着的时候，这个按钮就只表示"停下来"（顺带把自动录制关掉）
+        // 自动录制开着的时候，这个按钮就只表示"停下来"，顺带把自动录制关掉
         if (recAuto) {
             if (!on) setRecordAuto(false);
             return;
         }
-        showToast(on ? '正在开始录制…' : '正在停止录制…');
+        showToast(on ? '正在开始录制' : '正在停止录制');
         fetchJson(controlUrl('/control/records/toggle'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -2214,11 +2214,11 @@
         }).then(function (j) {
             showToast((j && j.message) || (j && j.ok ? '已切换' : '切换失败'), !!(j && j.ok));
             loadRecords();
-        }).catch(function (e) { showToast('切换失败：' + ((e && e.message) || ''), false); });
+        }).catch(function (e) { showToast('切换失败，' + ((e && e.message) || ''), false); });
     }
 
     function setRecordAuto(on) {
-        showToast(on ? '正在开启自动录制…' : '正在关闭自动录制…');
+        showToast(on ? '正在开启自动录制' : '正在关闭自动录制');
         fetchJson(controlUrl('/control/records/auto'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -2228,7 +2228,7 @@
             if (!(j && j.ok) && el('recAutoChk')) el('recAutoChk').checked = !on;
             loadRecords();
         }).catch(function (e) {
-            showToast('切换失败：' + ((e && e.message) || ''), false);
+            showToast('切换失败，' + ((e && e.message) || ''), false);
             if (el('recAutoChk')) el('recAutoChk').checked = !on;
             loadRecords();
         });
@@ -2240,7 +2240,7 @@
         var name = String(f.name);
         askConfirm({
             title: '删除录制文件',
-            text: '确定删除「' + name + '」吗？删了就找不回来了。',
+            text: '确定删除' + name + '吗。删了就找不回来了。',
             okText: '确定删除',
             countdown: CONFIRM_COUNTDOWN_SECONDS,
             onOk: function () {
@@ -2253,14 +2253,14 @@
                 }).then(function (j) {
                     showToast((j && j.message) || '已删除', !!(j && j.ok));
                     loadRecords();
-                }).catch(function (e) { showToast('删除失败：' + ((e && e.message) || ''), false); });
+                }).catch(function (e) { showToast('删除失败，' + ((e && e.message) || ''), false); });
             }
         });
     }
 
     function loadStats() {
         var box = el('statsBody');
-        if (box) box.innerHTML = '<tr><td colspan="7" class="empty">加载中…</td></tr>';
+        if (box) box.innerHTML = '<tr><td colspan="7" class="empty">加载中</td></tr>';
         fetchJson(controlUrl('/control/stats?limit=200'))
             .then(function (j) {
                 if (!j || !j.ok) {
@@ -2286,23 +2286,23 @@
         if (nowBox) {
             var c = j && j.current;
             if (c) {
-                var parts = ['正在直播：<b>' + escapeHtml(c.stream || '-') + '</b>'];
+                var parts = ['正在直播，<b>' + escapeHtml(c.stream || '-') + '</b>'];
                 if (c.start) parts.push('开始 <b>' + escapeHtml(String(c.start)) + '</b>');
                 if (typeof c.seconds === 'number') parts.push('已进行 <b>' + fmtDuration(c.seconds) + '</b>');
                 if (typeof c.viewers === 'number') parts.push('当前在线 <b>' + c.viewers + '</b>');
                 if (typeof c.peak_viewers === 'number') parts.push('本场最高 <b>' + c.peak_viewers + '</b>');
-                // 从机（各线路）这一场的情况：**进行中**也要显示（2026-10-15 用户报
-                // "从机观看的用户没有显示在列表里" —— 原来只有已结束的场次才合并从机数据）。
+                // 从机，各线路，这一场的情况，进行中也要显示，261015
+                // "从机观看的用户没有显示在列表里"，原来只有已结束的场次才合并从机数据。
                 // 数据来自 stats.py 的 _merge_edges_into，字段在 c.edges 里。
                 var liveEdges = (c && c.edges) || [];
                 if (liveEdges.length) {
                     var each = [];
                     liveEdges.forEach(function (e) {
                         each.push('线路 ' + (e.line || '?') +
-                            (e.name ? '（' + e.name + '）' : '') + ' <b>' +
+                            (e.name ? '，' + e.name + '，' : '') + ' <b>' +
                             (e.peak_viewers != null ? e.peak_viewers : 0) + '</b> 人');
                     });
-                    parts.push('各线路：' + each.join('　'));
+                    parts.push('各线路，' + each.join('　'));
                     if (typeof c.peak_viewers_all === 'number') {
                         parts.push('合计最高 <b>' + c.peak_viewers_all + '</b>');
                     }
@@ -2310,13 +2310,13 @@
                 if (c.start) {
                     parts.push('<button class="btn-xs" onclick="exportSessionDevices(\'' +
                         escapeHtml(String(c.start)) + '\')">导出设备' +
-                        (c.device_count ? '（' + c.device_count + '）' : '') + '</button>');
+                        (c.device_count ? '，' + c.device_count + '，' : '') + '</button>');
                 }
                 nowBox.className = 'stat-now';
                 nowBox.innerHTML = parts.join('　');
             } else {
                 nowBox.className = 'stat-now idle';
-                nowBox.textContent = '当前没有直播（历史场次见下表）';
+                nowBox.textContent = '当前没有直播，历史场次见下表，';
             }
         }
 
@@ -2329,15 +2329,15 @@
                 rows.forEach(function (r) {
                     var s = String((r && r.start) || '');
                     var dc = (r && r.device_count) ? r.device_count : 0;
-                    // 2026-11-26：来源列原来把所有线路名+人数都铺开，太长把导出按钮挤出屏幕。
-                    // 现在只显示"几条线路"，明细放到鼠标悬停（title）里。
+                    // 261126，来源列原来把所有线路名+人数都铺开，太长把导出按钮挤出屏幕。
+                    // 现在只显示"几条线路"，明细放到鼠标悬停，title，里。
                     var src = edgeLineSummary(r);
                     var srcText = src.count ? (src.count + ' 条线路') : '仅主机';
                     html += '<tr>' +
                         '<td>' + escapeHtml(s.slice(0, 10) || '-') + '</td>' +
                         '<td>' + escapeHtml(s.slice(11, 19) || '-') + '</td>' +
                         '<td>' + escapeHtml(fmtDuration(r.seconds)) + '</td>' +
-                        // 2026-10-25：优先显示"合计最高"（主机 + 各从机）。
+                        // 261025，优先显示"合计最高"，主机 + 各从机。
                         // 只显示主机自己的峰值会和现场看到的几十人对不上。
                         '<td>' + ((r.peak_viewers_all != null) ? r.peak_viewers_all
                             : (r.peak_viewers != null ? r.peak_viewers : '-')) + '</td>' +
@@ -2345,7 +2345,7 @@
                         '<td title="' + escapeAttr(src.title || '本机无线路') + '">' + escapeHtml(srcText) + '</td>' +
                         '<td><button class="btn-xs" onclick="exportSessionDevices(\'' +
                             escapeHtml(s) + '\')">导出设备' +
-                            (dc ? '（' + dc + '）' : '') + '</button></td>' +
+                            (dc ? '，' + dc + '，' : '') + '</button></td>' +
                         '</tr>';
                 });
                 box.innerHTML = html;
@@ -2357,12 +2357,12 @@
             var txt = '共 ' + (t.count != null ? t.count : rows.length) + ' 场';
             if (t.peak != null) txt += '　历史最高同时在线 ' + t.peak;
             if (t.last_end) txt += '　最近一场结束于 ' + t.last_end;
-            if (j && j.limits) txt += '　·　' + j.limits;
+            if (j && j.limits) txt += '　 　' + j.limits;
             lim.textContent = txt;
         }
     }
 
-    // 下载一个 CSV（开头加 BOM，Excel 打开中文才不会乱码）
+    // 下载一个 CSV，开头加 BOM，Excel 打开中文才不会乱码
     function downloadCsv(filename, lines) {
         var csv = '\ufeff' + lines.join('\r\n') + '\r\n';
         var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
@@ -2381,8 +2381,8 @@
         var j = statsCache;
         var rows = (j && j.sessions) || [];
         if (!rows.length) { showToast('还没有可导出的场次', false); return; }
-        // 「各线路观看人数」「线路来源」是 2026-10-13 新增：从机的观众也要体现在导出里
-        // 2026-11-26：去掉「平均在线」（意义不大），加「线路数」；明细列保留（CSV 不怕长）
+        // 各线路观看人数线路来源是 261013从机的观众也要体现在导出里
+        // 261126，去掉平均在线，意义不大，加线路数。明细列保留，CSV 不怕长
         var lines = ['日期,开始时间,时长,时长(秒),最高在线,流名称,观看设备台数,线路数,各线路观看人数,线路来源'];
         rows.forEach(function (r) {
             var s = String((r && r.start) || '');
@@ -2390,7 +2390,7 @@
             lines.push([
                 s.slice(0, 10), s.slice(11, 19), fmtDuration(r.seconds),
                 (r.seconds != null ? r.seconds : ''),
-                // 2026-10-25：导出也用"合计最高"（主机 + 各从机），和页面显示保持一致
+                // 261025，导出也用"合计最高"，主机 + 各从机，和页面显示保持一致
                 (r.peak_viewers_all != null ? r.peak_viewers_all
                     : (r.peak_viewers != null ? r.peak_viewers : '')),
                 (r.stream || ''),
@@ -2406,38 +2406,38 @@
                     lines);
     }
 
-    // 从机（各线路）在某一场里的观看情况 —— 列表和 CSV 都用它
-    // 数据结构见 stats.py 的 _merge_edge_sessions：场次的 edges 字段
-    // 2026-11-26：列表里只显示"几条线路"（count），明细放 title（悬停看），避免把导出按钮挤掉。
+    // 从机，各线路，在某一场里的观看情况，列表和 CSV 都用它
+    // 数据结构见 stats.py 的 _merge_edge_sessions，场次的 edges 字段
+    // 261126，列表里只显示"几条线路"，count，明细放 title，悬停看，避免把导出按钮挤掉。
     function edgeLineSummary(r) {
         var edges = (r && r.edges) || [];
-        if (!edges.length) return { text: '', lines: '', count: 0, title: '本机观众（没有从机线路）' };
+        if (!edges.length) return { text: '', lines: '', count: 0, title: '本机观众，没有从机线路，' };
         var parts = [];
         var lines = [];
         var sum = 0;
         edges.forEach(function (e) {
             var label = e.name ? String(e.name) : ('线路 ' + (e.line || '?'));
-            if (e.name && e.line) label += '（线路 ' + e.line + '）';
+            if (e.name && e.line) label += '，线路 ' + e.line + '，';
             var pv = (e.peak_viewers != null) ? Number(e.peak_viewers) : 0;
             sum += pv;
             parts.push(label + ' ' + pv + ' 人');
             lines.push(label);
         });
         return {
-            text: parts.join('；'),
-            lines: lines.join('、'),
+            text: parts.join('。'),
+            lines: lines.join('，'),
             count: edges.length,
-            title: parts.join('；') + '　（合计 ' + sum + ' 人）'
+            title: parts.join('。') + '　，合计 ' + sum + ' 人，'
         };
     }
 
-    // 导出某一场的观看设备明细（哪台设备、看了多久）。
-    // 明细单独去取：历史场次最多 500 场、每场可能上百台设备，
-    // 全塞进列表接口会把那个接口撑爆（见 stats.py 的说明）。
+    // 导出某一场的观看设备明细，哪台设备，看了多久。
+    // 明细单独去取，历史场次最多 500 场，每场可能上百台设备
+    // 全塞进列表接口会把那个接口超出接口容量，见 stats.py 的说明。
     function exportSessionDevices(start) {
         start = String(start || '');
         if (!start) { showToast('这一场没有开始时间，取不到设备明细', false); return; }
-        showToast('正在读取这一场的观看设备…');
+        showToast('正在读取这一场的观看设备');
         fetchJson(controlUrl('/control/session-devices?start=' + encodeURIComponent(start)))
             .then(function (j) {
                 if (!j || !j.ok) {
@@ -2446,19 +2446,19 @@
                 }
                 var devices = j.devices || [];
                 if (!devices.length) {
-                    showToast('这一场没有设备记录' + (j.note ? '（' + j.note + '）' : ''), false);
+                    showToast('这一场没有设备记录' + (j.note ? '，' + j.note + '，' : ''), false);
                     return;
                 }
                 var head = ['设备地址', '线路', '观看时长', '观看时长(秒)', '首次出现', '最后出现', '探测次数'];
-                if (j.live) head[0] = '设备地址（这一场还在进行中）';
+                if (j.live) head[0] = '设备地址，这一场还在进行中，';
                 var lines = [head.join(',')];
                 if (j.note) lines.push('说明,' + String(j.note).replace(/,/g, '，'));
                 devices.forEach(function (d) {
-                    // 设备来自哪台机器：主机的设备没有 line/line_name 字段 = 本机；
-                    // 从机的设备由 stats.py 的 _merge_edges_into 标上（名字优先，线路号可选）
+                    // 设备来自哪台机器，主机的设备没有 line/line_name 字段 = 本机。
+                    // 从机的设备由 stats.py 的 _merge_edges_into 标上，名字优先，线路号可选
                     var from;
                     if (d.line_name) {
-                        from = String(d.line_name) + (d.line ? '（线路 ' + d.line + '）' : '');
+                        from = String(d.line_name) + (d.line ? '，线路 ' + d.line + '，' : '');
                     } else if (d.line) {
                         from = '线路 ' + d.line;
                     } else {
@@ -2483,8 +2483,8 @@
     }
 
     // ===== 日志 =====
-    // 只读。来源和行数都受限制（见 service-control.py 的 LOG_MAX_LINES）。
-    // 「操作记录」是从 nginx 访问日志实时翻译出来的，所以不额外落盘、不会增长。
+    // 只读。来源和行数都受限制，见 service-control.py 的 LOG_MAX_LINES。
+    // 操作记录是从 nginx 访问日志实时翻译出来的，所以不额外落盘，不会增长。
     var logSource = 'actions';
     var logText = '';
 
@@ -2503,16 +2503,16 @@
         if (!box) return;
         var sel = el('logLineCount');
         var lines = (sel && sel.value) || '200';
-        box.textContent = '加载中…';
+        box.textContent = '加载中';
         fetch(controlUrl('/control/logs?source=' + encodeURIComponent(logSource) +
                          '&lines=' + encodeURIComponent(lines)))
             .then(function (r) { return r.json(); })
             .then(function (j) {
                 if (!j || !j.ok) { box.textContent = (j && j.message) || '读取失败'; return; }
                 logText = j.text || '';
-                box.textContent = logText || '（没有内容）';
+                box.textContent = logText || '，没有内容，';
                 var lim = el('logLimits');
-                if (lim) lim.textContent = (j.title ? j.title + '　·　' : '') + (j.limits || '');
+                if (lim) lim.textContent = (j.title ? j.title + '　 　' : '') + (j.limits || '');
             })
             .catch(function () { box.textContent = '请求失败'; });
     }
@@ -2586,11 +2586,11 @@
         }
 
         secretBusy = true;
-        if (btn) { btn.disabled = true; btn.textContent = '保存中…'; }
+        if (btn) { btn.disabled = true; btn.textContent = '保存中'; }
         msg.style.color = '#999';
-        msg.textContent = '正在保存…';
+        msg.textContent = '正在保存';
 
-        // 同源接口：/admin/change-secret
+        // 同源接口，/admin/change-secret
         fetch(controlUrl('/admin/change-secret'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -2602,13 +2602,13 @@
             if (btn) { btn.disabled = false; btn.textContent = '保存'; }
             if (json && json.code === 0) {
                 msg.style.color = '#6bbf59';
-                msg.textContent = '密钥已更新！OBS 流密钥同步改为：' + CONFIG.streamName + '?secret=' + newSecret;
+                msg.textContent = '密钥已更新。OBS 流密钥同步改为，' + CONFIG.streamName + '?secret=' + newSecret;
                 setStreamKey(newSecret);
                 updateStreamInfo();
                 setTimeout(function () { el('settingsPanel').style.display = 'none'; }, 5000);
             } else {
                 msg.style.color = '#e07a5f';
-                msg.textContent = '失败：' + escapeHtml((json && json.msg) || '未知错误');
+                msg.textContent = '失败，' + escapeHtml((json && json.msg) || '未知错误');
             }
         })
         .catch(function (err) {
@@ -2617,28 +2617,28 @@
             var em = (err && err.message) ? String(err.message) : String(err);
             if (em.indexOf('401') !== -1) em = '登录已过期或密码错误，请刷新页面重新登录';
             msg.style.color = '#e07a5f';
-            msg.textContent = '请求失败：' + em;
+            msg.textContent = '请求失败，' + em;
         });
     }
 </script>
 
 <!-- ============================================================
-     脚本块 2：实时监控（统计卡片 / 在线用户表格 / 排序 / 搜索 / 踢流 / 轮询）
+     脚本块 2，实时监控，统计卡片 / 在线用户表格 / 排序 / 搜索 / 踢流 / 轮询
      ============================================================ -->
 <script>
     // ============================================================
     //  状态变量
     // ============================================================
-    var cumulativeSendBytes = 0;   // 累计上行（清零后重新累积）
+    var cumulativeSendBytes = 0;   // 累计上行，清零后重新累积
     var cumulativeRecvBytes = 0;   // 累计下行
-    var lastTotalSend = 0;         // 上一轮的发送总量（差分基线）
+    var lastTotalSend = 0;         // 上一轮的发送总量，差分基线
     var lastTotalRecv = 0;
-    // 最近一次成功拉取到的总发送/接收字节数，作为「清零」后的差分基线
+    // 最近一次成功拉取到的总发送/接收字节数，作为清零后的差分基线
     var currentTotalSend = 0;
     var currentTotalRecv = 0;
     var isFirstRequest = true;
 
-    // 历史峰值持久化：键名 srs_peak_count，刷新页面后不再归零
+    // 历史峰值持久化，键名 srs_peak_count，刷新页面后不再归零
     var PEAK_STORAGE_KEY = 'srs_peak_count';
     var peakCount = 0;
     try {
@@ -2648,25 +2648,25 @@
         peakCount = 0;
     }
 
-    var isFetching = false;        // 并发守卫：避免重复请求叠加
+    var isFetching = false;        // 并发守卫，避免重复请求叠加
     var timer = null;
     var sortField = 'alive';
     var sortAsc = true;
 
-    // 速率计算说明（2026-10-26 重写，实测数据支撑）：
-    //   旧做法：直接用 SRS 的 kbps.*_30s（30 秒窗口），并在"流刚出现 45 秒内"显示「稳定中…」。
-    //   问题：只要有一个新连接不到 45 秒就一直显示「稳定中」——观众是随时进来的，
-    //   于是**永远**停在「稳定中」。用户报的就是这个。
+    // 速率计算说明 261026实测数据支撑
+    //   旧做法，直接用 SRS 的 kbps.*_30s，30 秒窗口，并在"流刚出现 45 秒内"显示稳定中。
+    //   问题，只要有一个新连接不到 45 秒就一直显示稳定中，观众是随时进来的
+    //   于是永远停在稳定中。问题就在这里。
     //
-    //   实测（SRS 6.0.193，2026-10-26）：
-    //     - clients 里的 send_bytes 是**约每 3 秒才跳一次**的累计值（不是每秒连续增长）；
-    //     - 1~2 秒窗口做差分会得到"0、0、一大跳"，虚高到 9~12 Mbps；
-    //     - 用 **12 秒滑动窗口**做差分，和 31 秒实测平均只差 1~2%（实测 8313 vs 8288 kbps）。
-    //   所以：每个连接记最近 15 秒的 (时间, 累计字节)，用 12 秒窗口算速率；
-    //   历史不足 6 秒时先用 SRS 的 30 秒窗口值顶着（新连接马上有数，不再空白）。
-    //   这样：约 6 秒内就有自算值，误差小，且不会出现「稳定中」。
-    var RATE_WINDOW_SEC = 12;      // 滑动窗口长度（秒）：至少跨 3 个计数器更新周期
-    var RATE_MIN_SEC = 6;          // 窗口不足这么久就用 SRS 值兜底
+    //   实测，SRS 6.0.193，261026
+    //     - clients 里的 send_bytes 是约每 3 秒才跳一次的累计值，不是每秒连续增长。
+    //     - 1~2 秒窗口做差分会得到"0，0，一大跳"，虚高到 9~12 Mbps。
+    //     - 用 12 秒滑动窗口做差分，和 31 秒实测平均只差 1~2%，实测 8313 vs 8288 kbps。
+    //   所以，每个连接记最近 15 秒的 (时间, 累计字节)，用 12 秒窗口算速率。
+    //   历史不足 6 秒时暂时采用 SRS 的 30 秒窗口值，新连接马上有数，不再空白。
+    //   这样，约 6 秒内就有自算值，误差小，且不会出现稳定中。
+    var RATE_WINDOW_SEC = 12;      // 滑动窗口长度，秒，至少跨 3 个计数器更新周期
+    var RATE_MIN_SEC = 6;          // 窗口不足这么久就用 SRS 值备用
     var RATE_KEEP_SEC = 16;        // 每个连接最多保留多少秒的历史
     var clientRates = {};          // 连接 id -> {hist:[{t,sb,rb}], send, recv}
     var ourSendKbps = 0;
@@ -2674,8 +2674,8 @@
 
     var searchKeyword = '';
     var currentClients = [];
-    var lastClientBytes = {};      // 每客户端字节基线（清零时清空）
-    // 最近一次 /control/clients 返回的从机采集状态（用于"线路 N 离线"小字提示）
+    var lastClientBytes = {};      // 每客户端字节基线，清零时清空
+    // 最近一次 /control/clients 返回的从机采集状态，用于"线路 N 离线"小字提示
     var lastEdges = [];
 
     // ============================================================
@@ -2683,15 +2683,15 @@
     // ============================================================
     function resetCumulative(type) {
         var btn = (typeof event !== 'undefined' && event && event.target) ? event.target : null;
-        // 极端情况保护：首帧还没落地就点了清零，此时 lastTotal* 仍是 0，
+        // 极端情况保护，首帧还没落地就点了清零，此时 lastTotal* 仍是 0
         // 若直接把基线写成 0，下一轮会把全部历史流量算进来。
-        // 保持 isFirstRequest=true，让首帧自己建立基线（与原实现的语义一致）。
+        // 保持 isFirstRequest=true，让首帧自己建立基线，与原实现的语义一致。
         var noBaselineYet = isFirstRequest;
         if (type === 'upload') {
             cumulativeSendBytes = 0;
             var upEl = el('uploadTotal');
             if (upEl) upEl.textContent = '累计 0 B';
-            // 关键：保留当前实际总量作为基线（不能置 0，否则下一轮会把全部历史流量重算进来）
+            // 关键，保留当前实际总量作为基线，不能置 0，否则下一轮会把全部历史流量重算进来
             if (!noBaselineYet) lastTotalSend = currentTotalSend;
         } else if (type === 'download') {
             cumulativeRecvBytes = 0;
@@ -2701,17 +2701,17 @@
         }
         // 清空每客户端字节基线，避免同样的差分错误把历史增量再算一遍
         lastClientBytes = {};
-        // 速率预热计时也重置，从下一轮重新判断「是否已稳定」
+        // 速率预热计时也重置，从下一轮重新判断是否已稳定
         streamFirstSeen = {};
-        // 这里不把 isFirstRequest 置为 true：若首批数据还没取到，它本来就是 true，
-        // 下一轮会走首帧分支用当时的总量作基线；已有基线时按上面的写法继续差分。
+        // 这里不把 isFirstRequest 置为 true，若首批数据还没取到，它本来就是 true
+        // 下一轮会走首帧分支用当时的总量作基线。已有基线时按上面的写法继续差分。
         if (btn) {
             btn.textContent = '已清零';
             setTimeout(function () { btn.textContent = '清零'; }, 800);
         }
     }
 
-    // 重置历史峰值（可在控制台执行 resetPeak() 调用）
+    // 重置历史峰值，可在控制台执行 resetPeak() 调用
     function resetPeak() {
         peakCount = 0;
         try { localStorage.removeItem(PEAK_STORAGE_KEY); } catch (e) {}
@@ -2719,10 +2719,10 @@
         if (node) node.textContent = '0';
     }
 
-    // 2026-11-26：历史峰值改成**读服务器统计**（含各从机），不再只看本机浏览器缓存。
-    // 用户报"实时监控里的历史峰值只显示本机缓存人数（51），昨晚实际一百多人"——
+    // 261126，历史峰值改成读服务器统计，含各从机，不再只看本机浏览器缓存。
+    // 原问题是，实时监控里的历史峰值只显示本机缓存人数，51，昨晚实际一百多人
     // 原来这个数字存在浏览器 localStorage 里，换台电脑/清缓存就没了，而且只统计本机看到的观众。
-    // 现在：服务端 totals.peak = 各场次"主机峰值 + 各从机峰值之和"的最大值。
+    // 现在，服务端 totals.peak = 各场次"主机峰值 + 各从机峰值之和"的最大值。
     function loadServerPeak() {
         fetchJson(controlUrl('/control/stats?limit=1'))
             .then(function (j) {
@@ -2735,22 +2735,22 @@
                     if (node) node.textContent = String(peakCount);
                 }
             })
-            .catch(function () { /* 拿不到就保持原样 */ });
+            .catch(function () { /* 无法获取时保持原样 */ });
     }
 
     // ============================================================
-    //  排序：推流端始终置顶 → **从机回源**紧随其后 → 其余按当前字段排序
+    //  排序，推流端始终置顶，从机回源紧随其后，其余按当前字段排序
     // ============================================================
-    // 置顶的优先级（2026-10-17 用户要求）：推流 1st，从机回源 2nd，其它 3rd。
-    // 这个优先级**与点哪一列排序无关**，任何列排序都先按它分组。
+    // 置顶的优先级，推流 1st，从机回源 2nd，其它 3rd。
+    // 这个优先级与点哪一列排序无关，任何列排序都先按它分组。
     function clientRank(c) {
         if (c && c.publish === true) return 0;        // 推流端
-        if (c && c.role === 'edge_pull') return 1;    // 从机在拉流（不是观众）
+        if (c && c.role === 'edge_pull') return 1;    // 从机在拉流，不是观众
         return 2;
     }
 
-    // 「来源」列的排序键：主机（本机）永远排最前，从机**按名字**排（2026-10-17：
-    // 线路号不再是必须的，所以不再拿它当排序键；名字相同再看线路号、最后看 IP）。
+    // 来源列的排序键，主机，本机，永远排最前，从机按名字排，261017
+    // 线路号不再是必须的，所以不再拿它当排序键。名字相同再看线路号，最后看 IP。
     function lineSortKey(c) {
         if (!c || c.source !== 'edge') return '0';
         var name = String(c.name || '');
@@ -2789,18 +2789,18 @@
     // ============================================================
     //  拉取 + 处理数据
     // ============================================================
-    // 数据源说明（2026-10-15 改）：
-    //   优先用主机控制服务的新接口 /control/clients —— 它把「主机 SRS 的客户端」
-    //   和「各从机（边缘节点）的观众」合成一份列表（字段 source=master / edge），
-    //   所以顶部「在线观众」和下面这张表都能看到从机上的观众。
-    //   万一这个接口不可用（没部署 / 401 / 502），就退回原来的
-    //   /api/v1/clients/ —— 保证控制台不会因为新接口挂了就白屏，
+    // 数据源说明
+    //   优先用主机控制服务的新接口 /control/clients，它把主机 SRS 的客户端
+    //   和各从机，边缘节点，的观众合成一份列表，字段 source=master / edge
+    //   所以顶部在线观众和下面这张表都能看到从机上的观众。
+    //   万一这个接口不可用，没部署 / 401 / 502，就退回原来的
+    //   /api/v1/clients/，保证控制台不会因为新接口挂了就白屏
     //   只是这时只能看到主机自己的观众。
     function fetchData() {
-        if (isFetching) return;    // 并发守卫：上一轮还没回来就跳过
+        if (isFetching) return;    // 并发守卫，上一轮还没回来就跳过
         isFetching = true;
-        // _ 后缀是缓存 busting（getApiUrl 会自己加，与原来一致）；
-        // /control/* 必须走 controlUrl() 的封装：地址同源、登录凭据由浏览器带上。
+        // _ 后缀是缓存 busting，getApiUrl 会自己加，与原来一致。
+        // /control/* 必须走 controlUrl() 的封装，地址同源，登录凭据由浏览器带上。
         var mergedUrl = controlUrl('/control/clients') + '?_=' + Date.now();
 
         fetchJson(mergedUrl)
@@ -2808,14 +2808,14 @@
             processData(json);
         })
         .catch(function (err) {
-            // 降级：新接口拿不到时回到主机 SRS 原始接口
+            // 降级，新接口无法获取时回退到主机 SRS 原始接口
             console.error('Fetch /control/clients failed, fallback to SRS clients:', err);
             return fetchJson(getApiUrl('/api/v1/clients/?count=99999'))
                 .then(function (json) {
                     processData(json);
-                    // 放在 processData 之后：它会顺手更新"线路 N 离线"，
+                    // 放在 processData 之后，它会一并更新"线路 N 离线"
                     // 这里再补一句"当前只显示主机观众"，两条都看得到。
-                    setEdgeOfflineHint('（从机汇总接口不可用，当前只显示主机观众）');
+                    setEdgeOfflineHint('，从机汇总接口不可用，当前只显示主机观众，');
                 })
                 .catch(function (err2) {
                     console.error('Fetch error:', err2);
@@ -2824,7 +2824,7 @@
                     if (em.indexOf('401') !== -1) {
                         emText = '登录已过期或密码错误，请刷新页面重新登录';
                     } else {
-                        emText = '数据获取失败：' + em;
+                        emText = '数据获取失败，' + em;
                     }
                     var tbody = el('clientTableBody');
                     if (tbody) tbody.innerHTML = '<tr><td colspan="10" class="empty err">' + escapeHtml(emText) + '</td></tr>';
@@ -2835,9 +2835,9 @@
         });
     }
 
-    // 速率状态的键：主机连接用 SRS 的 id；从机观众用 "edge:<从机IP>:<从机自己的连接id>"。
-    // 2026-10-26 修：从机观众的 id 是 edge-<ip>-<序号> 这种**按列表位置编的号**，
-    // 观众一变（有人进/出）同一个 id 就会指到另一个人身上，字节数从 0.5GB 跳到 4.6GB，
+    // 速率状态的键，主机连接用 SRS 的 id。从机观众用 "edge:<从机IP>:<从机自己的连接id>"。
+    // 261026修，从机观众的 id 是 edge-<ip>-<序号> 这种按列表位置编的号
+    // 观众一变，有人进/出，同一个 id 就会指到另一个人身上，字节数从 0.5GB 跳到 4.6GB
     // 页面上的"实时上行"因此会瞬间飙到几千 Mbps。改用 srs_id 就不会串。
     function rateKeyOf(c) {
         if (c && c.source === 'edge') {
@@ -2847,8 +2847,8 @@
         return String(c && c.id != null ? c.id : ((c && c.ip || '') + '|' + (c && c.url || '')));
     }
 
-    // 单个连接的即时速率（kbps）：12 秒滑动窗口做差分（见上方实测说明）。
-    // 返回 {send, recv}；状态存在 clientRates 里。
+    // 单个连接的即时速率，kbps，12 秒滑动窗口做差分，见上方实测说明。
+    // 返回 {send, recv}。状态存在 clientRates 里。
     function updateClientRate(c, now) {
         var id = rateKeyOf(c);
         var sb = Number(c.send_bytes || 0);
@@ -2859,7 +2859,7 @@
             st = clientRates[id] = { hist: [], send: srs.send, recv: srs.recv };
         }
         var hist = st.hist;
-        // 计数器回退（重连/重启）或一次跳了太多（换了人）：历史作废
+        // 计数器回退，重连/重启，或一次跳了太多，换了人，历史作废
         if (hist.length) {
             var lastPt = hist[hist.length - 1];
             if (sb < lastPt.sb || rb < lastPt.rb ||
@@ -2871,7 +2871,7 @@
         hist.push({ t: now, sb: sb, rb: rb });
         while (hist.length && (now - hist[0].t) > RATE_KEEP_SEC * 1000) hist.shift();
 
-        // 找窗口起点：最早一个"不晚于 now-12s"的样本
+        // 找窗口起点，最早一个"不晚于 now-12s"的样本
         var base = null;
         for (var i = 0; i < hist.length; i++) {
             if (now - hist[i].t >= RATE_WINDOW_SEC * 1000) { base = hist[i]; break; }
@@ -2881,40 +2881,40 @@
         if (span >= RATE_MIN_SEC) {
             var rawSend = Math.max(0, (sb - base.sb) * 8 / 1000 / span);
             var rawRecv = Math.max(0, (rb - base.rb) * 8 / 1000 / span);
-            // 护栏：单连接算出来的值不可能超过 1 Gbps；超了说明计数器刚被重置过，用 SRS 值兜底
+            // 护栏，单连接算出来的值不可能超过 1 Gbps。超了说明计数器刚被重置过，用 SRS 值备用
             if (rawSend > 1000000 || rawRecv > 1000000) {
                 st.send = srs.send; st.recv = srs.recv;
             } else {
-                // 计数器是每 ~3 秒跳一次的，窗口边界会切到半个周期 → 原始值有 ±15% 抖动。
-                // 再套一层轻量平滑（新值占 40%），既跟手又不会每秒乱跳。
+                // 计数器是每 ~3 秒跳一次的，窗口边界会切到半个周期，原始值有 ±15% 抖动。
+                // 再套一层轻量平滑，新值占 40%，既跟手又不会每秒乱跳。
                 st.send = st.send * 0.6 + rawSend * 0.4;
                 st.recv = st.recv * 0.6 + rawRecv * 0.4;
             }
         } else {
-            // 历史还不够长（新连接）：先用 SRS 的 30 秒窗口值顶着
+            // 历史还不够长，新连接，暂时采用 SRS 的 30 秒窗口值
             st.send = srs.send;
             st.recv = srs.recv;
         }
         return st;
     }
 
-    // 「线路」列显示什么：主机客户端 = 本机；从机观众 = 线路 N · 名字
+    // 线路列显示什么，主机客户端 = 本机。从机观众 = 线路 N   名字
     function lineLabelOf(c) {
-        // 从机回源（2026-10-17）：主机 SRS 里那条 rtmp-play，是**从机在拉这一路流**。
-        // 不是"本机"，也不是"观众"，所以单独标出来（名字优先，线路号只是附加）。
+        // 从机回源，主机 SRS 里那条 rtmp-play，是从机在拉这一路流。
+        // 不是"本机"，也不是"观众"，所以单独标出来，名字优先，线路号只是附加。
         if (c && c.role === 'edge_pull') {
             var t = '从机回源';
-            if (c.edge_name) t += ' · ' + String(c.edge_name);
-            if (c.edge_line) t += '（线路 ' + String(c.edge_line) + '）';
+            if (c.edge_name) t += '   ' + String(c.edge_name);
+            if (c.edge_line) t += '，线路 ' + String(c.edge_line) + '，';
             return t;
         }
         if (!c || c.source !== 'edge') return '本机';
         var line = (c.line === undefined || c.line === null || c.line === '') ? '' : String(c.line);
-        // 名字优先（2026-10-17）：线路号可以没有，名字才是给人看的标识
+        // 名字优先，线路号可以没有，名字才是给人看的标识
         var text = c.name ? String(c.name) : (line ? ('线路 ' + line) : '从机');
-        if (c.name && line) text += '（线路 ' + line + '）';
-        // 从机若说明这个 IP 是"从日志推断"的，照实标出来（不装作是精确数据）
-        if (c.ip_source) text += '（IP 来自' + (String(c.ip_source) === 'log' ? '日志推断' : String(c.ip_source)) + '）';
+        if (c.name && line) text += '，线路 ' + line + '，';
+        // 从机若说明这个 IP 是"从日志推断"的，照实标出来，不装作是精确数据
+        if (c.ip_source) text += '，IP 来自' + (String(c.ip_source) === 'log' ? '日志推断' : String(c.ip_source)) + '，';
         return text;
     }
 
@@ -2924,7 +2924,7 @@
         var names = offline.map(function (e) {
             return (e.line ? ('线路 ' + e.line) : (e.ip || '从机')) + ' 离线';
         });
-        setEdgeOfflineHint('（' + names.join('、') + '）');
+        setEdgeOfflineHint('，' + names.join('，') + '，');
     }
 
     function setEdgeOfflineHint(text) {
@@ -2934,14 +2934,14 @@
 
     function processData(json) {
         var rawClients = json.clients || [];
-        // 从机采集状态（新版接口才有；旧接口没有这个字段，就当作"没有从机信息"）
+        // 从机采集状态，新版接口才有。旧接口没有这个字段，就当作"没有从机信息"
         if (json.edges) lastEdges = json.edges;
 
-        // 过滤掉「已经断开、且没有流量」的僵尸连接（推流端一律保留）。
-        // ⚠️ 从机（边缘节点）的观众必须**原样保留**：它们没有主机 SRS 的
-        //    send_bytes/recv_bytes/kbps（契约里就是 0 / null），如果跟着一起判
+        // 过滤掉已经断开，且没有流量的僵尸连接，推流端一律保留。
+        //注意，从机，边缘节点，的观众必须原样保留，它们没有主机 SRS 的
+        //    send_bytes/recv_bytes/kbps，契约里就是 0 / null，如果跟着一起判
         //    "无流量且存活>10 秒 = 僵尸"，从机的观众会被整批滤掉，表格和顶部
-        //    「在线观众」就又只剩主机自己了（2026-10-15 离线测试实测踩到）。
+        //    在线观众就又只剩主机自己了 261015离线测试实测遇到。
         //    agent 只上报它认为还在看的连接，这里直接信它。
         var clients = rawClients.filter(function (c) {
             if (c.publish === true) return true;
@@ -2953,8 +2953,8 @@
 
         currentClients = clients;
 
-        // 在线观众：**不含从机回源那条 rtmp-play**（那是从机在拉流，不是人）。
-        // 2026-10-17 顺手修正：原来它被算成一个观众，导致数字凭空多 1。
+        // 在线观众，不含从机回源那条 rtmp-play，那是从机在拉流，不是人。
+        // 261017一并修正，原来它被算成一个观众，导致数字凭空多 1。
         var viewers = clients.filter(function (c) { return c.publish === false && c.role !== 'edge_pull'; });
         var publishers = clients.filter(function (c) { return c.publish === true; });
         var viewerCount = viewers.length;
@@ -2976,7 +2976,7 @@
         currentTotalRecv = currentTotalRecvTmp;
 
         if (isFirstRequest) {
-            // 首帧只建立基线，不把历史流量算进「本次累计」
+            // 首帧只建立基线，不把历史流量算进本次累计
             lastTotalSend = currentTotalSend;
             lastTotalRecv = currentTotalRecv;
             isFirstRequest = false;
@@ -2991,22 +2991,22 @@
 
         var now = Date.now();
 
-        // 每个连接算一个平滑后的即时速率（见上方 RATE_WINDOW_SEC 的说明）
+        // 每个连接算一个平滑后的即时速率，见上方 RATE_WINDOW_SEC 的说明
         var seenIds = {};
         clients.forEach(function (c) {
             var r = updateClientRate(c, now);
             c.__rate = { send: r.send, recv: r.recv };
             seenIds[rateKeyOf(c)] = 1;
         });
-        // 连接已经断开的，清掉它的速率状态，避免越攒越多
+        // 连接已经断开的，清除它的速率状态，避免越攒越多
         Object.keys(clientRates).forEach(function (k) {
             if (!seenIds[k]) delete clientRates[k];
         });
 
-        // 汇总：只算**主机这一侧**的连接（推流端 + 观众 + 从机回源）。
-        // 2026-10-26：从机观众（source=edge）的字节是"从机发给它观众"的量，
-        // 混进这里会把"实时上行"算成 主机+各从机 的叠加，看着像故障（实测能飙到几千 Mbps）。
-        // 全系统总量看「服务器资源」那张卡的"出口 合计"，不在这里重复。
+        // 汇总，只算主机这一侧的连接，推流端 + 观众 + 从机回源。
+        // 261026，从机观众，source=edge，的字节是"从机发给它观众"的量
+        // 混进这里会把"实时上行"算成 主机+各从机 的叠加，看着像故障，实测能飙到几千 Mbps。
+        // 全系统总量看服务器资源那张卡的"出口 合计"，不在这里重复。
         var sumSendKbps = 0;
         var sumRecvKbps = 0;
         clients.forEach(function (c) {
@@ -3045,9 +3045,9 @@
         if (clockEl) clockEl.textContent = getNow();
 
         renderTable(clients);
-        // 从机采集状态的小字提示（"线路 N 离线"）。
-        // 放在最后：降级回 /api/v1/clients/ 时，"汇总接口不可用"那条说明在
-        // processData 之后才写（fetchData 里），不会被这里覆盖掉。
+        // 从机采集状态的小字提示，"线路 N 离线"。
+        // 放在最后，降级回 /api/v1/clients/ 时，"汇总接口不可用"那条说明在
+        // processData 之后才写，fetchData 里，不会被这里覆盖掉。
         toggleEdgeOfflineHint();
     }
 
@@ -3062,12 +3062,12 @@
         }
     }
 
-    // 「在线观众」是全页主角（数字略大 + 橙色小圆点），
-    // 圆点由 CSS（.value.accent::before）绘制，节点里始终只有纯数字，
-    // 所以这里不必特殊处理：仍走统一的 animateValue，逻辑与其它卡片完全一致。
+    // 在线观众是全页主角，数字略大 + 橙色小圆点
+    // 圆点由 CSS，.value.accent::before，绘制，节点里始终只有纯数字
+    // 所以这里不必特殊处理，仍走统一的 animateValue，逻辑与其它卡片完全一致。
 
     // ============================================================
-    //  在线用户表格（搜索 -> 排序 -> 渲染）
+    //  在线用户表格，搜索 -> 排序 -> 渲染
     // ============================================================
     function renderTable(clients) {
         var tbody = el('clientTableBody');
@@ -3092,54 +3092,54 @@
         var html = '';
         sorted.forEach(function (c, index) {
             var isPublish = c.publish === true;
-            var isEdgePull = c.role === 'edge_pull';   // 从机在拉这一路流（不是观众）
+            var isEdgePull = c.role === 'edge_pull';   // 从机在拉这一路流，不是观众
             var tag = isPublish ? '<span class="tag pub">推流</span>'
                     : (isEdgePull ? '<span class="tag edge">从机</span>'
                                   : '<span class="tag play">观看</span>');
-            // 速率：用 updateClientRate 算出来的平滑即时值（自带降噪），拿不到再退回 SRS 的自报值
+            // 速率，用 updateClientRate 算出来的平滑即时值，自带降噪，无法获取时回退到 SRS 自报值
             var srs = srsKbpsOf(c);
             var rt = c.__rate || { send: srs.send, recv: srs.recv };
             var sendDisplay = formatSpeedKbps(rt.send);
             var recvDisplay = formatSpeedKbps(rt.recv);
 
-            // 2026-10-26：从机回源那几行，"发送速率"改成**这台从机发给它全部观众的合计**。
-            // 原来显示的是主机发给它的一路（约 8Mbps），容易被误读成"这台从机只有 8Mbps"。
+            // 261026，从机回源那几行，"发送速率"改成这台从机发给它全部观众的合计。
+            // 原来显示的是主机发给它的一路，约 8Mbps，容易被误读成"这台从机只有 8Mbps"。
             // 回源速率放到下面一行小字，两个数都看得到。
             var sendCell = '<td>' + sendDisplay + '</td>';
             if (isEdgePull) {
-                // typeof 判断：这段在脚本块 2，先于脚本块 3 执行时 edgeOutKbps 还没定义
+                // typeof 判断，这段在脚本块 2，先于脚本块 3 执行时 edgeOutKbps 还没定义
                 var outMap = (typeof edgeOutKbps !== 'undefined') ? edgeOutKbps : {};
                 var outKb = Number(outMap[String(c.ip || '')] || 0);
                 if (outKb > 0) {
-                    sendCell = '<td title="上面是这台从机发给它自己观众的合计；下面是主机发给它的回源速率">' +
+                    sendCell = '<td title="上面是这台从机发给它自己观众的合计。下面是主机发给它的回源速率">' +
                         formatSpeedKbps(outKb) +
                         '<div class="muted" style="font-size:11px">回源 ' + sendDisplay + '</div></td>';
                 }
             }
 
-            // 线路：主机客户端"本机"，从机观众"线路 N · 名字"
+            // 线路，主机客户端"本机"，从机观众"线路 N   名字"
             var lineText = lineLabelOf(c);
 
-            // 踢出按钮：id 只放进 data 属性（经 escapeAttr 转义），点击由事件委托处理，
+            // 踢出按钮，id 只放进 data 属性，经 escapeAttr 转义，点击由事件委托处理
             // 不把 id 拼进 inline onclick，避免引号造成属性注入。
             //
-            // 从机的观众（source=edge）不在主机 SRS 上，**不能**进主机的 DELETE；
-            // 但它们要能踢（2026-10-17 用户要求"做成能踢的"）—— 所以给它们走另一条路：
+            // 从机的观众，source=edge，不在主机 SRS 上，不能进主机的 DELETE。
+            // 但它们要能踢 261017做成能踢的，所以给它们走另一条路
             // 带上"这台从机的地址 + 从机 SRS 里的真实连接 id"，点击时转给从机 agent 执行。
             // 老版本 agent 不返回 srs_id 时，退回"禁用 + 指路"，绝不假装能踢。
             var kickId = (c.id === undefined || c.id === null) ? '' : String(c.id);
             var kickBtn;
             if (isEdgePull) {
-                // 从机回源那条：踢了它会立刻重连（还会让这台从机的观众断一下），
-                // 所以不给踢 —— 要停这台从机请去「从机」页签。
-                kickBtn = '<button class="btn-xs" disabled title="这是从机在拉流，踢了它会立刻重连；要停这台从机请用「从机」页签">—</button>';
+                // 从机回源那条，踢了它会立刻重连，还会让这台从机的观众断一下
+                // 所以不给踢，要停这台从机请去从机页签。
+                kickBtn = '<button class="btn-xs" disabled title="这是从机在拉流，踢了它会立刻重连。要停这台从机请用从机页签">，</button>';
             } else if (c.source === 'edge') {
                 if (c.srs_id && c.edge_ip) {
                     kickBtn = '<button class="btn-xs" data-kick-edge-ip="' + escapeAttr(String(c.edge_ip)) +
                         '" data-kick-edge-id="' + escapeAttr(String(c.srs_id)) + '"' +
-                        ' title="踢出这台从机上的这个观众（由从机执行）">踢出</button>';
+                        ' title="踢出这台从机上的这个观众，由从机执行，">踢出</button>';
                 } else {
-                    kickBtn = '<button class="btn-xs" disabled title="这台从机的 agent 版本较旧，没有提供连接 id；请到该从机的控制台踢">踢出</button>';
+                    kickBtn = '<button class="btn-xs" disabled title="这台从机的 agent 版本较旧，没有提供连接 id。请到该从机的控制台踢">踢出</button>';
                 }
             } else if (kickId) {
                 kickBtn = '<button class="btn-xs" data-kick-id="' + escapeAttr(kickId) + '">踢出</button>';
@@ -3162,25 +3162,25 @@
         tbody.innerHTML = html;
     }
 
-    // 列表里的「地址」列（2026-10-21 用户报"控制台全是 127.0.0.1"）：
-    // 观众是经 nginx 的 /live/ 转给 SRS 的，SRS 眼里一律是 127.0.0.1；
-    // 后端会用播放器每 3 秒一次的探测（/streamstatus 带 X-Real-IP）把真地址换上去。
-    // 换不到的（刚打开页面、或探测还没到）不再显示一串 127.0.0.1，而是照实写"未知"。
+    // 列表里的地址列 261021控制台全是 127.0.0.1
+    // 观众是经 nginx 的 /live/ 转给 SRS 的，SRS 眼里一律是 127.0.0.1。
+    // 后端会用播放器每 3 秒一次的探测，/streamstatus 带 X-Real-IP，把真地址换上去。
+    // 换不到的，刚打开页面，或探测还没到，不再显示一串 127.0.0.1，而是照实写"未知"。
     function isLoopbackIp(ip) {
         var s = String(ip || '').toLowerCase();
         return !s || s.indexOf('127.') === 0 || s === '::1' || s.indexOf('::ffff:127.') === 0;
     }
     function clientIpText(c) {
         var ip = String((c && c.ip) || '');
-        if (isLoopbackIp(ip)) return '未知（经本机转发）';
+        if (isLoopbackIp(ip)) return '未知，经本机转发，';
         return ip;
     }
     function ipTitle(c) {
         if (isLoopbackIp(c && c.ip)) {
-            return '这名观众的地址拿不到：拉流经 nginx 转给本机 SRS，SRS 看到的都是 127.0.0.1。' +
+            return '这名观众的地址拿不到，拉流经 nginx 转给本机 SRS，SRS 看到的都是 127.0.0.1。' +
                    '播放器每 3 秒会探一次，探测到了就会显示真实地址。';
         }
-        return '观众地址（来自播放器的探测）';
+        return '观众地址，来自播放器的探测，';
     }
 
     function clearSearch() {
@@ -3190,9 +3190,9 @@
         renderTable(currentClients);
     }
 
-    // 导出"此刻在线"的设备（2026-10-26 新增）。
-    // 和「观看统计」里的历史导出是两回事：这个只拍**点按钮这一刻**的快照，
-    // 不含推流端、也不含从机回源（那台从机不是观众设备）。
+    // 导出"此刻在线"的设备。
+    // 和观看统计里的历史导出是两回事，这个只拍点按钮这一刻的快照
+    // 不含推流端，也不含从机回源，那台从机不是观众设备。
     function exportOnlineDevices() {
         var rows = (currentClients || []).filter(function (c) {
             return c && c.publish !== true && c.role !== 'edge_pull';
@@ -3201,7 +3201,7 @@
             showToast('现在没有正在观看的设备', false);
             return;
         }
-        // 同一地址只留一条（本机和从机偶尔会各报一次）
+        // 同一地址只留一条，本机和从机偶尔会各报一次
         var seen = {}, out = [];
         rows.forEach(function (c) {
             var key = String(c.ip || '') + '|' + String(c.source || '');
@@ -3244,7 +3244,7 @@
         showToast('已导出 ' + out.length + ' 台在线设备');
     }
 
-    // 搜索框：按 IP / ID 过滤
+    // 搜索框，按 IP / ID 过滤
     (function () {
         var input = el('searchInput');
         if (input) {
@@ -3275,8 +3275,8 @@
     // ============================================================
     //  轮询
     // ============================================================
-    // 取各从机的出口速率（每台一个数），5 秒一次；同时更新资源卡那行小字。
-    // 2026-10-26：实时监控里"从机回源"那两行原来只显示主机发给它的一路（约 8Mbps），
+    // 取各从机的出口速率，每台一个数，5 秒一次。同时更新资源卡那行小字。
+    // 261026，实时监控里"从机回源"那两行原来只显示主机发给它的一路，约 8Mbps
     // 现在把"这台从机发给它观众的总量"顶上去，回源数放进鼠标悬停提示。
     function loadThroughput() {
         fetchJson('/control/throughput').then(function (j) {
@@ -3288,26 +3288,26 @@
             edgeOutKbps = map;
             renderResourceSub();
             // 表格本身由每秒一次的 fetchData 重画，这里只更新数据，不额外重绘。
-        }).catch(function () { /* 拿不到就保持原样 */ });
+        }).catch(function () { /* 无法获取时保持原样 */ });
     }
 
     function startAutoRefresh() {
         if (timer) clearInterval(timer);
         tickCount = 0;
         loadThroughput();          // 先把各从机出口速率取一次，别等 5 秒
-        loadServerPeak();          // 历史峰值读服务器统计（含从机），别只用本机缓存
+        loadServerPeak();          // 历史峰值读服务器统计，含从机，别只用本机缓存
         timer = setInterval(function () {
             fetchData();
-            // 出口速率（各从机发给观众的实时值）：5 秒一次，供资源卡和"从机回源"那行用
+            // 出口速率，各从机发给观众的实时值，5 秒一次，供资源卡和"从机回源"那行用
             tickCount++;
             if (tickCount % 5 === 0) loadThroughput();
-            // 历史峰值：30 秒同步一次服务器口径
+            // 历史峰值，30 秒同步一次服务器口径
             if (tickCount % 30 === 0) loadServerPeak();
-            // 服务器状态页签打开时顺带刷新（约 3 秒一次）
+            // 服务器状态页签打开时顺带刷新，约 3 秒一次
             serverTick++;
             if (serverTick % 3 === 0 && isTabVisible('server')) loadServerStatus();
-            // 从机列表**不跟着 3 秒刷**（那是轮询，不是操作）：每 30 秒拉一次就够。
-            // 2026-10-13 实测：跟着刷会在几分钟内打出几十次 /control/edge 请求。
+            // 从机列表不跟着 3 秒刷，那是轮询，不是操作，每 30 秒拉一次就够。
+            // 261013实测，跟着刷会在几分钟内打出几十次 /control/edge 请求。
             if (serverTick % 30 === 0 && isTabVisible('server')) loadEdges();
         }, CONFIG.interval);
     }
@@ -3320,11 +3320,11 @@
     }
 
     // ============================================================
-    //  踢出连接（自定义确认框 + 防重复提交）
+    //  踢出连接，自定义确认框 + 防重复提交
     // ============================================================
     var kickBusy = false;      // 请求进行中标志，防止连点重复提交
-    var pendingKickId = '';    // 待踢出的连接 ID（主机自己的观众）
-    // 待踢出的**从机**观众（2026-10-17）：{edgeIp, clientId}
+    var pendingKickId = '';    // 待踢出的连接 ID，主机自己的观众
+    // 待踢出的从机观众，{edgeIp, clientId}
     // 从机的观众不在主机 SRS 上，踢人请求要转给那台从机的 agent 执行。
     var pendingKickEdge = null;
 
@@ -3333,7 +3333,7 @@
         if (btn) { btn.disabled = false; btn.textContent = '确定踢出'; }
     }
 
-    // 打开踢流确认框：只传 id，ip/类型从 currentClients 里取，
+    // 打开踢流确认框，只传 id，ip/类型从 currentClients 里取
     // 这样确认框里不需要把数据塞进 HTML 属性。
     function askKick(id) {
         if (kickBusy) return;   // 已有踢流请求在途
@@ -3343,13 +3343,13 @@
         }
         if (!target) { showToast('该连接已不存在，请等待刷新', false); return; }
 
-        // 从机的观众：不在主机 SRS 上，绝不能进主机的 DELETE /api/v1/clients/<id>。
-        // 但可以踢 —— 交给那台从机的 agent 执行（它才够得到从机的 SRS）。
+        // 从机的观众，不在主机 SRS 上，绝不能进主机的 DELETE /api/v1/clients/<id>。
+        // 但可以踢，交给那台从机的 agent 执行，它才够得到从机的 SRS。
         if (target.source === 'edge') {
             var srsId = String(target.srs_id || '');
             var edgeIp = String(target.edge_ip || '');
             if (!srsId || !edgeIp) {
-                showToast('这台从机的 agent 没提供连接 id（版本较旧），请到该从机的控制台踢', false);
+                showToast('这台从机的 agent 没提供连接 id，版本较旧，请到该从机的控制台踢', false);
                 return;
             }
             pendingKickEdge = { edgeIp: edgeIp, clientId: srsId };
@@ -3365,7 +3365,7 @@
 
         pendingKickEdge = null;
         pendingKickId = String(target.id);
-        // 用 textContent 输出，天然免疫 XSS（即便 API 返回值里带标签）
+        // 用 textContent 输出，天然免疫 XSS，即便 API 返回值里带标签
         el('kickInfoId').textContent = pendingKickId || '-';
         el('kickInfoIp').textContent = target.ip ? String(target.ip) : '-';
         el('kickInfoType').textContent = (target.publish === true) ? '推流' : '观看';
@@ -3389,9 +3389,9 @@
         var errEl = el('kickError');
         var btn = el('kickConfirmBtn');
         errEl.textContent = '';
-        if (btn) { btn.disabled = true; btn.textContent = '踢出中…'; }
+        if (btn) { btn.disabled = true; btn.textContent = '踢出中'; }
 
-        // ---- 从机的观众：转给那台从机的 agent（它够得到从机的 SRS）----
+        // ---- 从机的观众，转给那台从机的 agent，它够得到从机的 SRS，----
         if (pendingKickEdge) {
             var edge = pendingKickEdge;
             fetchJson(controlUrl('/control/edge/action?action=kick'), {
@@ -3407,22 +3407,22 @@
                     resetKickButton();
                     showToast(j.message || '已踢出', true);   // 后续轮询会自然更新列表
                 } else {
-                    errEl.textContent = '踢出失败：' + (j.message || '从机没执行成功');
+                    errEl.textContent = '踢出失败，' + (j.message || '从机没执行成功');
                     resetKickButton();
                 }
             })
             .catch(function (err) {
                 var em = (err && err.message) ? String(err.message) : String(err);
                 if (em.indexOf('401') !== -1) em = '登录已过期或密码错误，请刷新页面重新登录';
-                errEl.textContent = '踢出失败：' + em;
+                errEl.textContent = '踢出失败，' + em;
                 kickBusy = false;
                 resetKickButton();
             });
             return;
         }
 
-        // ---- 主机自己的观众：DELETE /api/v1/clients/<id>，id 必须做 URL 编码 ----
-        // 说明：encodeURIComponent 不会转义 & / ? #，这里补一次手工编码，
+        // ---- 主机自己的观众，DELETE /api/v1/clients/<id>，id 必须做 URL 编码 ----
+        // 说明，encodeURIComponent 不会转义 & / ? #，这里补一次手工编码
         // 保证即使将来 SRS 的 id 字符集变了也不会拼出错误的 URL。
         var kickIdEnc = encodeURIComponent(pendingKickId)
             .replace(/&/g, '%26').replace(/\+/g, '%2B').replace(/\//g, '%2F').replace(/\?/g, '%3F');
@@ -3440,13 +3440,13 @@
         .catch(function (err) {
             var em = (err && err.message) ? String(err.message) : String(err);
             if (em.indexOf('401') !== -1) em = '登录已过期或密码错误，请刷新页面重新登录';
-            errEl.textContent = '踢出失败：' + em;   // textContent 输出，无需再转义
+            errEl.textContent = '踢出失败，' + em;   // textContent 输出，无需再转义
             kickBusy = false;
             resetKickButton();
         });
     }
 
-    // 踢流按钮用事件委托绑定（tbody 不会被替换，监听一直有效）
+    // 踢流按钮用事件委托绑定，tbody 不会被替换，监听一直有效
     (function () {
         var tbody = el('clientTableBody');
         if (tbody) {
@@ -3460,7 +3460,7 @@
                     target = target.parentNode;
                 }
                 if (!btn) return;
-                // 从机观众：按"我们的 id"（edge-<ip>-<n>）去找列表里那一行
+                // 从机观众，按"本系统的 id"，edge-<ip>-<n>，去找列表里那一行
                 var edgeId = btn.getAttribute('data-kick-edge-id');
                 if (edgeId !== null) {
                     var edgeIp = btn.getAttribute('data-kick-edge-ip') || '';
@@ -3481,30 +3481,30 @@
 </script>
 
 <!-- ============================================================
-     脚本块 3：服务器状态 / 系统自检 / 服务管理 / 通用确认框
+     脚本块 3，服务器状态 / 系统自检 / 服务管理 / 通用确认框
      ============================================================ -->
 <script>
     // ============================================================
-    //  从机列表（边缘节点判断）
+    //  从机列表，边缘节点判断
     //
-    //  判断依据（按优先级，与需求一致）：
-    //    1) 取 /api/v1/clients/ 里所有客户端的 ip 并去重；
-    //    2) 当前访问地址（location.hostname）以及配置里的 serverIP 算本机；
-    //    3) 回环地址（127.0.0.1 / ::1 / localhost / ::ffff:127.0.0.1）和
-    //       Docker 私有网段（172.17. / 172.18. 开头）算本机内部；
-    //    4) 其余 IP 视为边缘节点（从机），每个 IP 一行；
-    //    5) 顺带读 /api/v1/vhosts/，若能看出多机（本机之外的 vhost），也纳入判断。
+    //  判断依据，按优先级，与需求一致
+    //    1) 取 /api/v1/clients/ 里所有客户端的 ip 并去重。
+    //    2) 当前访问地址，location.hostname，以及配置里的 serverIP 算本机。
+    //    3) 回环地址，127.0.0.1 / ::1 / localhost / ::ffff:127.0.0.1，和
+    //       Docker 私有网段，172.17. / 172.18. 开头，算本机内部。
+    //    4) 其余 IP 视为边缘节点，从机，每个 IP 一行。
+    //    5) 顺带读 /api/v1/vhosts/，若能看出多机，本机之外的 vhost，也纳入判断。
     //
-    //  注意：当前是单机部署，所以列表为空是正常结果（显示友好空状态）。
+    //  注意，当前是单机部署，所以列表为空是正常结果，显示友好空状态。
     // ============================================================
     var edgeClientCache = [];   // 最近一次 /api/v1/clients/ 的结果
-    var resourceMetrics = null; // 服务器资源卡用的 CPU/内存（整机 + SRS 进程）
-    var throughputInfo = null;  // 出口速率汇总（主机 / 各从机 / 合计），2026-10-26 新增
-    var edgeOutKbps = {};       // 从机 IP -> 这台从机发给观众的速率（kbps），2026-10-26 新增
-    var edgeVhostCache = null;  // 最近一次 /api/v1/vhosts/ 的结果（拿不到就是 null）
+    var resourceMetrics = null; // 服务器资源卡用的 CPU/内存，整机 + SRS 进程
+    var throughputInfo = null;  // 出口速率汇总，主机 / 各从机 / 合计，261026
+    var edgeOutKbps = {};       // 从机 IP -> 这台从机发给观众的速率，kbps，261026
+    var edgeVhostCache = null;  // 最近一次 /api/v1/vhosts/ 的结果，拿不到就是 null
     var edgeVhostNote = '';     // vhosts 解析到多机时的补充说明
 
-    // 本机 IP 集合：hostname 例如 192.168.1.249 或 localhost
+    // 本机 IP 集合，hostname 例如 192.168.1.249 或 localhost
     function localIPSet() {
         var set = {};
         var host = normalizeIP(location.hostname);
@@ -3513,28 +3513,28 @@
         if (cfg) set[cfg] = true;
         return set;
     }
-    // 统一 IP 写法，便于去重比较（去掉 ::ffff: 前缀、去空白、转小写）
+    // 统一 IP 写法，便于去重比较，去掉 ::ffff: 前缀，去空白，转小写
     function normalizeIP(ip) {
         if (ip === null || ip === undefined) return '';
         var s = String(ip).trim().toLowerCase();
         if (s.indexOf('::ffff:') === 0) s = s.slice(7);
         return s;
     }
-    // 本机内部地址：回环 + Docker 私有网段 + 本机自身 IP
+    // 本机内部地址，回环 + Docker 私有网段 + 本机自身 IP
     function isLocalAddress(ip) {
         var s = normalizeIP(ip);
         if (!s) return true;                                  // 拿不到 IP 时按本机处理，避免误报从机
-        if (s === 'localhost' || s === '::1') return true;    // 回环（IPv6）
-        if (s.indexOf('127.') === 0) return true;             // 回环（IPv4 全段）
+        if (s === 'localhost' || s === '::1') return true;    // 回环，IPv6
+        if (s.indexOf('127.') === 0) return true;             // 回环，IPv4 全段
         if (s.indexOf('172.17.') === 0) return true;          // Docker 默认网桥
         if (s.indexOf('172.18.') === 0) return true;          // Docker 自定义网桥
         if (localIPSet()[s] === true) return true;            // 本机自身 IP
         return false;
     }
-    // 这一个客户端到底是不是"边缘节点/从机"？
-    // **只能信 SRS 自己报的 type**：边缘节点连过来时 SRS 会给出带 edge 的类型；
-    // 普通推流是 fmle-publish、观看是 play —— 它们不是从机！
-    // （2026-10-10 用户反馈：有人推着流，结果推流设备被列成了边缘节点。）
+    // 这一个客户端到底是不是"边缘节点/从机"。
+    // 只能信 SRS 自己报的 type，边缘节点连过来时 SRS 会给出带 edge 的类型。
+    // 普通推流是 fmle-publish，观看是 play，它们不是从机。
+    // 261010有人推着流，结果推流设备被列成了边缘节点
     function isEdgeClient(c) {
         var t = String((c && c.type) || '').toLowerCase();
         return t.indexOf('edge') >= 0;
@@ -3558,24 +3558,24 @@
         }
         var totalConn = 0, totalPub = 0, totalPlay = 0;
         rows.forEach(function (r) { totalConn += r.conn; totalPub += r.pub; totalPlay += r.play; });
-        return '<div>共 ' + rows.length + ' 个节点（其中边缘节点 ' + edgeCount + ' 个）</div>' +
-            '<div>全部节点合计：连接 ' + totalConn + '、推流 ' + totalPub + '、观看 ' + totalPlay + '</div>' +
+        return '<div>共 ' + rows.length + ' 个节点，其中边缘节点 ' + edgeCount + ' 个，</div>' +
+            '<div>全部节点合计，连接 ' + totalConn + '，推流 ' + totalPub + '，观看 ' + totalPlay + '</div>' +
             (edgeVhostNote ? '<div>' + escapeHtml(edgeVhostNote) + '</div>' : '');
     }
 
-    // 「从机列表」现在的数据源是**从机自己上报的登记表**（/control/edge）。
-    // 注意：这里**只重画**，不再顺手去请求 —— 服务器状态每 3 秒刷新一次，
-    // 每次都拉一遍从机列表会把接口刷爆（2026-10-13 实测：短时间内几十次请求）。
-    // 拉取只发生在：切到该页签时、点完按钮后、以及下面那个 30 秒定时器里。
+    // 从机列表现在的数据源是从机自己上报的登记表，/control/edge。
+    // 注意，这里只重画，不再一并去请求，服务器状态每 3 秒刷新一次
+    // 每次都拉取一遍从机列表会把接口请求过于频繁 261013实测，短时间内几十次请求。
+    // 拉取只发生在，切到该页签时，点完按钮后，以及下面那个 30 秒定时器里。
     function renderEdgeNodes() {
         renderEdges();
     }
 
 
     // ============================================================
-    //  页签 2：服务器状态（五个概览卡片 + 流列表 + 从机列表）
+    //  页签 2，服务器状态，五个概览卡片 + 流列表 + 从机列表
     // ============================================================
-    // 卡片赋值：isSmall 决定是否用小号字，isErr 决定是否标红
+    // 卡片赋值，isSmall 决定是否用小号字，isErr 决定是否标红
     function setCard(id, text, isErr, isSmall) {
         var node = el(id);
         if (!node) return;
@@ -3588,17 +3588,17 @@
             node.className = (node.className.indexOf('small') !== -1) ? 'value small' : 'value';
         }
     }
-    // 供调试用（页面脚本不直接依赖）
+    // 供调试用，页面脚本不直接依赖
     window.clearCardErr = clearCardErr;
 
     // 从 summaries 的返回里取 CPU / 内存。
-    // ★ 实测（SRS 6.0.193）真实结构：
-    //   data.self   = SRS 进程自身：cpu_percent / mem_kbyte / srs_uptime
-    //   data.system = 宿主机整体：cpu_percent / mem_ram_kbyte / load_1m ...
+    //  实测，SRS 6.0.193，真实结构
+    //   data.self   = SRS 进程自身，cpu_percent / mem_kbyte / srs_uptime
+    //   data.system = 宿主机整体，cpu_percent / mem_ram_kbyte / load_1m ...
     //
-    // 2026-10-26 用户要求：**大数字显示"整机" CPU**。
-    // 原来大数字取的是 SRS 进程自己的 cpu_percent，空闲时 0.01% → 四舍五入成 "0.0%"，
-    // 看着像坏了（用户就是这么报的）。现在大数字用 data.system.cpu_percent（整机），
+    // 261026大数字显示"整机" CPU。
+    // 原来大数字取的是 SRS 进程自己的 cpu_percent，空闲时 0.01%，四舍五入成 "0.0%"
+    // 看着像异常，用户就是这么报的。现在大数字用 data.system.cpu_percent，整机
     // SRS 进程自己的占用放在下面小字里，两个都看得到。
     function summaryMetrics(data) {
         var d = data || {};
@@ -3616,8 +3616,8 @@
         return { cpu: cpuSys, cpuSelf: cpuSelf, memKb: memKb };
     }
 
-    // 服务器资源卡下面那行小字：CPU（SRS 进程）/ 内存 / 出口速率（主机 · 从机 · 合计）
-    // 2026-10-26：出口速率是新加的，只放一行、不放列表（用户要求省页面空间）。
+    // 服务器资源卡下面那行小字，CPU，SRS 进程，/ 内存 / 出口速率，主机   从机   合计
+    // 261026，出口速率是新加的，只放一行，不放列表，省页面空间。
     function fmtMbps(kbps) {
         if (kbps === null || kbps === undefined) return '?';
         var v = Number(kbps) / 1000;
@@ -3637,15 +3637,15 @@
         var t = throughputInfo;
         if (t && t.ok) {
             parts.push('出口 主机 ' + fmtMbps(t.host_kbps) +
-                       ' · 从机 ' + fmtMbps(t.edges_kbps) +
-                       ' · 合计 ' + fmtMbps(t.total_kbps));
+                       '   从机 ' + fmtMbps(t.edges_kbps) +
+                       '   合计 ' + fmtMbps(t.total_kbps));
         }
-        sub.textContent = parts.join(' · ');
+        sub.textContent = parts.join('   ');
     }
 
     function loadServerStatus() {
         // ---- SRS 版本 ----
-        // ★ 必须不带结尾斜杠：/api/v1/versions/ 返回的是接口文档（urls 列表），
+        //  必须不带结尾斜杠，/api/v1/versions/ 返回的是接口文档，urls 列表
         //   只有 /api/v1/versions 才返回 {data:{major,minor,revision,version}}。
         fetchJson(getApiUrl('/api/v1/versions'))
         .then(function (j) {
@@ -3657,7 +3657,7 @@
         });
 
         // ---- 流列表 ----
-        // streams 相反：必须带结尾斜杠，不带会 302 重定向。
+        // streams 相反，必须带结尾斜杠，不带会 302 重定向。
         fetchJson(getApiUrl('/api/v1/streams/'))
         .then(function (j) {
             var list = j.streams || [];
@@ -3666,7 +3666,7 @@
             var tb = el('streamBody');
             if (!tb) return;
             if (!list.length) {
-                tb.innerHTML = '<tr><td colspan="7" class="empty">当前没有流（没有人在推流）</td></tr>';
+                tb.innerHTML = '<tr><td colspan="7" class="empty">当前没有流，没有人在推流，</td></tr>';
                 return;
             }
             tb.innerHTML = list.map(function (s) {
@@ -3684,11 +3684,11 @@
         })
         .catch(function () {
             var tb = el('streamBody');
-            if (tb) tb.innerHTML = '<tr><td colspan="7" class="empty err">获取失败（检查 API 密码）</td></tr>';
+            if (tb) tb.innerHTML = '<tr><td colspan="7" class="empty err">获取失败，检查 API 密码，</td></tr>';
         });
 
-        // ---- 客户端（只用于「从机列表」的节点判断 + 概览计数） ----
-        // clients 必须带结尾斜杠（不带领 302）；数据同时被监控页签使用，这里不重复计算速率。
+        // ---- 客户端，只用于从机列表的节点判断 + 概览计数，----
+        // clients 必须带结尾斜杠，不带领 302。数据同时被监控页签使用，这里不重复计算速率。
         fetchJson(getApiUrl('/api/v1/clients/'))
         .then(function (j) {
             var list = j.clients || [];
@@ -3699,14 +3699,14 @@
             if (pub) pub.textContent = list.filter(function (c) { return c.publish; }).length;
             var play = el('srsPlayCount');
             if (play) play.textContent = list.filter(function (c) { return !c.publish; }).length;
-            // 从机列表不再由这里驱动（它有自己的数据源和刷新节奏）
+            // 从机列表不再由这里驱动，它有自己的数据源和刷新节奏
         })
         .catch(function () {
             edgeClientCache = [];
         });
 
         // ---- 服务器资源 ----
-        // ★ 必须不带结尾斜杠（同上）；字段在 data.self 里，不在 data 顶层。
+        //  必须不带结尾斜杠，同上。字段在 data.self 里，不在 data 顶层。
         fetchJson(getApiUrl('/api/v1/summaries'))
         .then(function (j) {
             var m = summaryMetrics(j.data);
@@ -3717,13 +3717,13 @@
             renderResourceSub();
         })
         .catch(function () {
-            setCard('resource', '—', false, true);
+            setCard('resource', '，', false, true);
             resourceMetrics = null;
             renderResourceSub();
         });
 
-        // ---- 出口速率（主机 + 各从机合计）一行显示，2026-10-26 新增 ----
-        // 只显示"合计 / 主机"两个数，不放列表（用户要求省页面空间）。
+        // ---- 出口速率，主机 + 各从机合计，一行显示，261026----
+        // 只显示"合计 / 主机"两个数，不放列表，省页面空间。
         fetchJson('/control/throughput')
         .then(function (j) {
             throughputInfo = j || null;
@@ -3733,7 +3733,7 @@
             throughputInfo = null;      // 拿不到就不显示这一段，不影响其它卡片
         });
 
-        // ---- vhosts（集群/多机信息，拿不到就忽略，不报错） ----
+        // ---- vhosts，集群/多机信息，拿不到就忽略，不报错，----
         fetchJson(getApiUrl('/api/v1/vhosts/'))
         .then(function (j) {
             edgeVhostCache = j.vhosts || [];
@@ -3744,19 +3744,19 @@
     }
 
     // ============================================================
-    //  系统自检（GET /check，按 group 分组）
+    //  系统自检，GET /check，按 group 分组
     // ============================================================
     var checkReqSeq = 0;          // 请求序号，用于丢弃过期响应
     var checkBusy = false;        // 防重复提交
     var checkFailedCount = 0;
 
     function openCheck() {
-        // 自检结果在「高级操作」页签里，这里先切过去再检测
+        // 自检结果在高级操作页签里，这里先切过去再检测
         switchTab('advanced');
         runCheck();
     }
     function closeCheck() {
-        // 兼容旧调用：新版把自检做成「高级操作」页签里的常驻区块，无需关闭任何东西
+        // 兼容旧调用，新版把自检做成高级操作页签里的常驻区块，无需关闭任何东西
     }
     function runCheck() {
         if (checkBusy) return;
@@ -3768,10 +3768,10 @@
         var localBox = el('checkBox');
         var fullBox = el('checkFullBody');
         var box = localBox || fullBox;
-        if (box) box.innerHTML = '<div class="loading">正在检测…</div>';
+        if (box) box.innerHTML = '<div class="loading">正在检测</div>';
 
         var seq = ++checkReqSeq;
-        // 同源：走 nginx 的 /check 代理（密码保护 + 内部令牌由 nginx 注入）
+        // 同源，走 nginx 的 /check 代理，密码保护 + 内部令牌由 nginx 注入
         fetch(controlUrl('/check'))
         .then(function (res) {
             if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -3789,8 +3789,8 @@
             if (btn) btn.disabled = false;
             checkFailedCount = -1;
             var msg = (err && err.message) ? err.message : String(err);
-            var html = '<div class="loading err">检测失败：' + escapeHtml(msg) +
-                '<br>请确认宿主机上的自检服务（auth.py）正在运行，且可访问 ' +
+            var html = '<div class="loading err">检测失败，' + escapeHtml(msg) +
+                '<br>请确认宿主机上的自检服务，auth.py，正在运行，且可访问 ' +
                 escapeHtml(controlUrl('/check')) + '</div>';
             if (localBox) localBox.innerHTML = html;
             if (fullBox) fullBox.innerHTML = html;
@@ -3820,7 +3820,7 @@
                 '</span></div>';
             list.forEach(function (it) {
                 var ok = (it.ok === true);
-                // 不用 emoji：靠 check-item 的 ok/fail 类上色区分（绿/红左边色条 + 异常底色）
+                // 不用 emoji，靠 check-item 的 ok/fail 类上色区分，绿/红左边色条 + 异常底色
                 html += '<div class="check-item ' + (ok ? 'ok' : 'fail') + '">' +
                     '<span class="check-name">' + escapeHtml(it.name || '-') + '</span>' +
                     '<span class="check-detail">' + escapeHtml(it.detail || '') + '</span>' +
@@ -3840,15 +3840,15 @@
         var allOk = (json.ok === true) && failed === 0;
         var summaryText = (json && json.summary) || (allOk ? '系统正常' : '检测到 ' + failed + ' 项异常');
 
-        // 结论置顶：一眼就能看到，不用往下翻（所以拼到 html 的最前面）
+        // 结论置顶，一眼就能看到，不用往下翻，所以拼到 html 的最前面
         html = '<div class="check-head ' + (allOk ? 'ok' : 'fail') + '">' +
             '<span class="conclusion">' + escapeHtml(summaryText) + '</span>' +
-            '<span class="meta">共 ' + total + ' 项 · 通过 ' + passed +
-            (failed ? ' · 异常 ' + failed : '') +
-            (json && json.checked_at ? ' · ' + escapeHtml(json.checked_at) : '') +
+            '<span class="meta">共 ' + total + ' 项   通过 ' + passed +
+            (failed ? '   异常 ' + failed : '') +
+            (json && json.checked_at ? '   ' + escapeHtml(json.checked_at) : '') +
             '</span></div>' + html;
 
-        // 地址信息（有 info 才显示）
+        // 地址信息，有 info 才显示
         var info = json && json.info;
         if (info) {
             var infoRows = [
@@ -3876,25 +3876,25 @@
     }
 
     // ============================================================
-    //  服务管理 / 重启服务（GET /control/status、POST /control/restart）
+    //  服务管理 / 重启服务，GET /control/status，POST /control/restart
     // ============================================================
     var controlSeq = 0;        // 请求序号，用于丢弃过期响应
     var restartBusy = false;   // 请求进行中标志，防止连点重复提交
 
     function openControl() {
-        // 顶部「重启服务」按钮 -> 切到高级操作并刷新服务状态
+        // 顶部重启服务按钮 -> 切到高级操作并刷新服务状态
         switchTab('advanced');
         runControlStatus();
     }
     function closeControl() {
-        // 兼容旧调用：服务状态是常驻区块，无需关闭
+        // 兼容旧调用，服务状态是常驻区块，无需关闭
     }
 
     function runControlStatus() {
         var body = el('controlBody');
-        if (body) body.innerHTML = '<div class="loading">正在检测服务状态…</div>';
+        if (body) body.innerHTML = '<div class="loading">正在检测服务状态</div>';
         var box = el('serverSvcBox');
-        if (box) box.innerHTML = '<div class="loading">正在检测服务状态…</div>';
+        if (box) box.innerHTML = '<div class="loading">正在检测服务状态</div>';
 
         var seq = ++controlSeq;
         fetch(controlUrl('/control/status'))
@@ -3909,7 +3909,7 @@
         .catch(function (err) {
             if (seq !== controlSeq) return;
             var em = (err && err.message) ? String(err.message) : String(err);
-            var html = '<div class="loading err">服务状态获取失败：' + escapeHtml(em) +
+            var html = '<div class="loading err">服务状态获取失败，' + escapeHtml(em) +
                 '<br>请确认宿主机上的控制服务正在运行，且可通过 ' +
                 escapeHtml(controlUrl('/control/status')) + ' 访问</div>';
             var b = el('controlBody');
@@ -3947,7 +3947,7 @@
         });
 
         if (json && json.checked_at) {
-            html += '<div class="svc-time">检测时间：' + escapeHtml(json.checked_at) + '</div>';
+            html += '<div class="svc-time">检测时间，' + escapeHtml(json.checked_at) + '</div>';
         }
 
         var body = el('controlBody');
@@ -3957,15 +3957,15 @@
     }
 
     // ============================================================
-    //  通用确认框（重启服务 / 恢复默认封面共用；不用 window.confirm）
+    //  通用确认框，重启服务 / 恢复默认封面共用。不用 window.confirm
     // ============================================================
-    var confirmAction = null;   // 当前确认框点「确定」后要执行的回调
+    var confirmAction = null;   // 当前确认框点确定后要执行的回调
     var confirmBusy = false;    // 防止确认回调执行期间重复点击
     var confirmTimer = null;    // 确认键倒计时的定时器
-    var CONFIRM_COUNTDOWN_SECONDS = 5;   // 重启类操作：确认键要等这么久才能按
+    var CONFIRM_COUNTDOWN_SECONDS = 5;   // 重启类操作，确认键要等这么久才能按
 
     var CONFIRM_DEFAULT_TITLE = '重启服务';
-    var CONFIRM_DEFAULT_TEXT = '将重启 SRS、nginx、鉴权服务，直播会中断几秒，确定吗？';
+    var CONFIRM_DEFAULT_TEXT = '将重启 SRS，nginx，鉴权服务，直播会中断几秒，确定吗。';
     var CONFIRM_DEFAULT_OK = '确定重启';
 
     function askConfirm(opts) {
@@ -3982,16 +3982,16 @@
         var cancelBtn = el('confirmCancelBtn');
         if (cancelBtn) cancelBtn.disabled = false;
 
-        // 倒计时：防止"连着两下"误触 —— 倒计时走完之前「确定」点不动。
+        // 倒计时，防止"连着两下"误触，倒计时走完之前确定点不动。
         var secs = parseInt(opts.countdown, 10) || 0;
         if (okBtn && secs > 0) {
             var left = secs;
             okBtn.disabled = true;
-            okBtn.textContent = okText + '（' + left + '）';
+            okBtn.textContent = okText + '，' + left + '，';
             confirmTimer = setInterval(function () {
                 left--;
                 if (left > 0) {
-                    okBtn.textContent = okText + '（' + left + '）';
+                    okBtn.textContent = okText + '，' + left + '，';
                 } else {
                     clearInterval(confirmTimer);
                     confirmTimer = null;
@@ -4007,23 +4007,23 @@
         el('confirmPanel').style.display = 'flex';
     }
 
-    // 点「确定」时统一走这里：只做调度，具体动作由 confirmAction 决定
+    // 点确定时统一走这里，只做调度，具体动作由 confirmAction 决定
     function doConfirmAction() {
         if (confirmBusy) return;   // 防止连点重复执行
         var fn = confirmAction;
-        // 关键：先把状态复位成"干净"，再执行动作。
-        // 为什么（2026-10-13 用户实测）：原来是把 confirmBusy 置 true 后才执行，
-        // 而**没有任何地方把它复位** —— 于是
-        //   * 「取消」按钮之后永远点不动（closeConfirm 被 confirmBusy 拦住）
+        // 关键，先把状态复位成"干净"，再执行动作。
+        // 为什么 261013实测，原来是把 confirmBusy 置 true 后才执行
+        // 而没有任何地方把它复位，于是
+        //   * 取消按钮之后永远点不动，closeConfirm 被 confirmBusy 拦住
         //   * 下一次弹确认框就是脏状态
-        // 表现就是"倒计时结束后点确认没反应，点取消也没反应"（动作其实已经发出去了）。
+        // 表现就是"倒计时结束后点确认无响应，点取消也无响应"，动作实际上已经发出去了。
         confirmBusy = false;
         confirmAction = null;
         if (typeof fn !== 'function') { hideConfirmPanel(); return; }
         try {
             fn();
         } finally {
-            // 动作已经接管（或已结束）—— 面板收起来，按钮文案复位，避免看起来"没反应"
+            // 动作已经接管，或已结束，面板收起，按钮文案复位，避免看起来"无响应"
             hideConfirmPanel();
             var okBtn = el('restartConfirmBtn');
             var cancelBtn = el('confirmCancelBtn');
@@ -4057,13 +4057,13 @@
     function doRestartServices() {
         if (restartBusy) return;   // 防止连点重复提交
         restartBusy = true;
-        // 重启会立刻接管面板，这里用无条件隐藏（closeConfirm 会被 confirmBusy 挡住）
+        // 重启会立刻接管面板，这里用无条件隐藏，closeConfirm 会被 confirmBusy 挡住
         hideConfirmPanel();
 
-        // 给用户看得见的反馈：切到「高级操作」（会显示"正在重启"和之后的服务状态），
-        // 并在右下角弹一条提示 —— 顶部按钮不再只是"切页签"，必须让人知道点了有没有生效。
+        // 给用户看得见的反馈，切到高级操作，会显示"正在重启"和之后的服务状态
+        // 并在右下角弹一条提示，顶部按钮不再只是"切页签"，必须让人知道点了有没有生效。
         switchTab('advanced');
-        showToast('正在重启服务，请稍候…');
+        showToast('正在重启服务，请稍候');
 
         var body = el('controlBody');
         var tip = el('controlTip');
@@ -4071,7 +4071,7 @@
         if (btn) btn.disabled = true;
         controlSeq++;              // 丢弃在途的旧状态响应
         if (tip) { tip.textContent = ''; }
-        if (body) body.innerHTML = '<div class="loading">正在重启，请稍候…</div>';
+        if (body) body.innerHTML = '<div class="loading">正在重启，请稍候</div>';
 
         fetch(controlUrl('/control/restart'), {
             method: 'POST',
@@ -4079,7 +4079,7 @@
             body: '{}'
         })
         .then(function (res) {
-            // 即便响应不是 JSON（例如 502）也不要抛错，走友好提示分支
+            // 即便响应不是 JSON，例如 502，也不要抛错，走友好提示分支
             return res.json().catch(function () { return null; });
         })
         .then(function (json) {
@@ -4088,22 +4088,22 @@
             if (tip) {
                 if (ok) {
                     tip.textContent = '重启已完成。' + (msg ? msg + ' ' : '') +
-                        'nginx 重启期间页面可能短暂无响应，请稍后点「重新检测」确认。';
+                        'nginx 重启期间页面可能短暂无响应，请稍后点重新检测确认。';
                     showToast('重启完成', true);
                 } else {
-                    tip.textContent = '请求已发出。重启期间 nginx 容器本身也会重启，请求超时或失败属于正常现象；' +
-                        'nginx 重启期间页面可能短暂无响应，请稍后点「重新检测」确认。';
-                    showToast('重启请求已发出（nginx 重启期间页面可能短暂无响应）');
+                    tip.textContent = '请求已发出。重启期间 nginx 容器本身也会重启，请求超时或失败属于正常现象。' +
+                        'nginx 重启期间页面可能短暂无响应，请稍后点重新检测确认。';
+                    showToast('重启请求已发出，nginx 重启期间页面可能短暂无响应，');
                 }
             }
         })
         .catch(function () {
-            // 重启会连带重启 nginx，请求中断/超时是预期现象，不能提示成「服务没重启」
+            // 重启会连带重启 nginx，请求中断/超时是预期现象，不能提示成服务没重启
             if (tip) {
-                tip.textContent = '请求已发出。重启期间 nginx 容器本身也会重启，请求超时或失败属于正常现象；' +
-                    'nginx 重启期间页面可能短暂无响应，请稍后点「重新检测」确认。';
+                tip.textContent = '请求已发出。重启期间 nginx 容器本身也会重启，请求超时或失败属于正常现象。' +
+                    'nginx 重启期间页面可能短暂无响应，请稍后点重新检测确认。';
             }
-            showToast('重启请求已发出；nginx 重启期间页面可能短暂无响应');
+            showToast('重启请求已发出。nginx 重启期间页面可能短暂无响应');
         })
         .finally(function () {
             restartBusy = false;
@@ -4115,7 +4115,7 @@
 </script>
 
 <!-- ============================================================
-     脚本块 4：播放器封面 / 页签切换 / 启动
+     脚本块 4，播放器封面 / 页签切换 / 启动
      ============================================================ -->
 <script>
     // ============================================================
@@ -4129,7 +4129,7 @@
 
     var posterBusy = false;          // 请求进行中标志，防止连点重复提交
     var posterThumbSeq = 0;          // 缩略图加载序号，丢弃过期回调
-    var posterCustomOk = false;      // 自定义封面（/players/poster.jpg）是否可加载
+    var posterCustomOk = false;      // 自定义封面，/players/poster.jpg，是否可加载
     var posterFallbackTried = false; // 该缩略图是否已经退回过默认封面，防止死循环
 
     function setPosterBusy(busy, btnText) {
@@ -4143,7 +4143,7 @@
         if (rsBtn) rsBtn.disabled = !!busy;
     }
 
-    // 缩略图加载失败时优雅退回默认封面（避免破图）；退回后仍失败就只留深色底
+    // 缩略图加载失败时优雅退回默认封面，避免破图。退回后仍失败就只留深色底
     window.onPosterThumbError = function (img) {
         if (!img) return;
         if (!posterFallbackTried) {
@@ -4157,7 +4157,7 @@
         img.alt = '封面加载失败';
     };
 
-    // 刷新缩略图预览：优先自定义封面（带时间戳避免缓存），不存在则退回默认封面
+    // 刷新缩略图预览，优先自定义封面，带时间戳避免缓存，不存在则退回默认封面
     function refreshPosterPreview() {
         var img = el('posterThumb');
         if (!img) return;
@@ -4182,7 +4182,7 @@
         probe.src = customSrc;
     }
 
-    // 点「上传封面」：触发隐藏的文件选择框
+    // 点上传封面，触发隐藏的文件选择框
     function choosePoster() {
         if (posterBusy) return;   // 上传中不允许再次选择
         var input = el('posterFileInput');
@@ -4191,7 +4191,7 @@
         input.click();
     }
 
-    // 读取响应：优先取 JSON 里的 message；不是 JSON（如 nginx 413 返回 HTML）时兜底
+    // 读取响应，优先取 JSON 里的 message。不是 JSON，如 nginx 413 返回 HTML，时备用
     function readPosterResponse(res) {
         return res.text().then(function (text) {
             var json = null;
@@ -4208,16 +4208,16 @@
             return String(result.json.message);   // 后端返回的人话提示
         }
         var st = result ? result.status : 0;
-        if (st === 413) return '图片过大（上限 8 MB），或超过服务器允许的请求体大小';
+        if (st === 413) return '图片过大，上限 8 MB，或超过服务器允许的请求体大小';
         if (st === 401 || st === 403) return '登录已过期或密码错误，请刷新页面重新登录';
-        if (st === 404) return '接口不存在（HTTP 404），请确认控制服务已部署';
-        if (st === 502 || st === 504) return '无法连接控制服务（HTTP ' + st + '），请确认宿主机控制服务正在运行';
+        if (st === 404) return '接口不存在，HTTP 404，请确认控制服务已部署';
+        if (st === 502 || st === 504) return '无法连接控制服务，HTTP ' + st + '，请确认宿主机控制服务正在运行';
         if (st === 0) return '网络错误，请求未能送达后端';
         return 'HTTP ' + st;
     }
 
-    // 上传封面：请求体直接是图片二进制
-    // 注意：file.type 可能为空或被伪造，这里只做扩展名/MIME 的友好预检查，
+    // 上传封面，请求体直接是图片二进制
+    // 注意，file.type 可能为空或被伪造，这里只做扩展名/MIME 的友好预检查
     // 真正的格式校验由后端按文件头完成。
     function uploadPoster(file) {
         if (posterBusy) return;   // 防止重复提交
@@ -4227,22 +4227,22 @@
         var ext = name.indexOf('.') !== -1 ? name.split('.').pop().toLowerCase() : '';
         var typeOk = POSTER_ALLOWED_TYPES.indexOf(String(file.type || '').toLowerCase()) !== -1;
 
-        // 预检查 1：大小
+        // 预检查 1，大小
         if (file.size > POSTER_MAX_BYTES) {
-            showToast('图片过大（上限 8 MB），当前 ' + (file.size / 1024 / 1024).toFixed(1) + ' MB', false);
+            showToast('图片过大，上限 8 MB，当前 ' + (file.size / 1024 / 1024).toFixed(1) + ' MB', false);
             return;
         }
-        // 预检查 2：格式（MIME 为空时看扩展名，避免误拦合法图片）
+        // 预检查 2，格式，MIME 为空时看扩展名，避免误拦合法图片
         if (!typeOk && POSTER_ALLOWED_EXT.indexOf(ext) === -1) {
             showToast('只支持 JPG / PNG / GIF 格式的图片', false);
             return;
         }
 
-        setPosterBusy(true, '上传中…');
+        setPosterBusy(true, '上传中');
 
         fetch(controlUrl('/control/poster'), {
             method: 'POST',
-            // 有 MIME 就用 MIME；为空时按扩展名补一个，避免被当成 application/octet-stream
+            // 有 MIME 就用 MIME。为空时按扩展名补一个，避免被当成 application/octet-stream
             headers: { 'Content-Type': file.type || ('image/' + (ext === 'jpg' ? 'jpeg' : ext)) },
             body: file
         })
@@ -4260,7 +4260,7 @@
         .catch(function (err) {
             setPosterBusy(false);
             var em = (err && err.message) ? String(err.message) : String(err);
-            showToast('封面上传失败：' + em, false);
+            showToast('封面上传失败，' + em, false);
         })
         .then(function () {
             // 清空文件框，保证下次选同一个文件也能触发 change
@@ -4269,12 +4269,12 @@
         });
     }
 
-    // 恢复默认封面：先弹通用确认框，确认后再发 DELETE
+    // 恢复默认封面，先弹通用确认框，确认后再发 DELETE
     function resetPoster() {
         if (posterBusy) return;
         askConfirm({
             title: '恢复默认封面',
-            text: '将删除已上传的自定义封面，播放器在无人推流时改回显示默认封面。确定吗？',
+            text: '将删除已上传的自定义封面，播放器在无人推流时改回显示默认封面。确定吗。',
             okText: '确定恢复',
             onOk: function () { runResetPoster(); }
         });
@@ -4285,12 +4285,12 @@
 
         var okBtn = el('restartConfirmBtn');
         var cancelBtn = el('confirmCancelBtn');
-        setPosterBusy(true, '上传中…');
-        if (okBtn) { okBtn.disabled = true; okBtn.textContent = '恢复中…'; }
+        setPosterBusy(true, '上传中');
+        if (okBtn) { okBtn.disabled = true; okBtn.textContent = '恢复中'; }
         if (cancelBtn) cancelBtn.disabled = true;
 
         var finish = function () {
-            // 先把按钮与文案复位（确认框复用于重启，不能留下「恢复中…」）
+            // 先把按钮与文案复位，确认框复用于重启，不能留下恢复中
             if (okBtn) { okBtn.disabled = false; okBtn.textContent = CONFIRM_DEFAULT_OK; }
             if (cancelBtn) cancelBtn.disabled = false;
             setPosterBusy(false);
@@ -4313,7 +4313,7 @@
         .catch(function (err) {
             finish();
             var em = (err && err.message) ? String(err.message) : String(err);
-            showToast('恢复默认封面失败：' + em, false);
+            showToast('恢复默认封面失败，' + em, false);
         });
     }
 
@@ -4329,25 +4329,25 @@
     })();
 
     // ============================================================
-    //  从机（边缘节点）管理 —— 就放在「服务器状态」页签的「从机列表」区块里
-    //  数据来自主机后端 /control/edge；从机自己上报注册（见 auth.py 的 /edge/register）
-    //  （2026-10-13 用户要求：不单独开页签，用服务器状态里原来预留的那块）
+    //  从机，边缘节点，管理，就放在服务器状态页签的从机列表区块里
+    //  数据来自主机后端 /control/edge。从机自己上报注册，见 auth.py 的 /edge/register
+    //  261013不单独开页签，用服务器状态里原来预留的那块
     // ============================================================
     var edgeList = [];
     var edgesLoaded = false;
-    // 主机那行（2026-10-21 用户要求：从机列表第一行是主机，只留「频道」按钮）
+    // 主机那行 261021从机列表第一行是主机，只留频道按钮
     // 这份是主机首页当前显示哪几路，由 /control/edge 一起返回。
     var hostChannelsSel = ['livestream'];
 
     function loadEdges() {
         var box = el('edgeNodeBody');
         if (box && !edgeList.length) {
-            box.innerHTML = '<tr><td colspan="5" class="empty">加载中…</td></tr>';
+            box.innerHTML = '<tr><td colspan="5" class="empty">加载中</td></tr>';
         }
         fetchJson(controlUrl('/control/edge'))
         .then(function (j) {
             if (!j || !j.ok) {
-                if (box) box.innerHTML = '<tr><td colspan="5" class="empty">读取失败：' +
+                if (box) box.innerHTML = '<tr><td colspan="5" class="empty">读取失败，' +
                     escapeHtml((j && j.message) || '无权限') + '</td></tr>';
                 return;
             }
@@ -4357,14 +4357,14 @@
             renderEdges();
         })
         .catch(function (e) {
-            if (box) box.innerHTML = '<tr><td colspan="5" class="empty">读取失败：' +
+            if (box) box.innerHTML = '<tr><td colspan="5" class="empty">读取失败，' +
                 escapeHtml((e && e.message) || '') + '</td></tr>';
         });
-        // 顺手把注册密钥显示出来（装新从机时要填它）
+        // 一并把注册密钥显示出来，装新从机时要填它
         fetchJson('/admin/edge-key').then(function (j) {
             var t = el('edgeRegKeyBox');
             if (t && j && j.ok) {
-                t.innerHTML = '装从机时填的「主机注册密钥」：<code>' +
+                t.innerHTML = '装从机时填的主机注册密钥，<code>' +
                     escapeHtml(j.key || '') + '</code>';
             }
         }).catch(function () {});
@@ -4372,19 +4372,19 @@
 
     function renderEdges() {
         var box = el('edgeNodeBody');
-        // 还没成功拉过列表时不要重画（否则会把"加载中…"或其他内容擦掉）
+        // 还没成功拉过列表时不要重画，否则会把"加载中"或其他内容擦掉
         if (!box || !edgesLoaded) return;
         var hint = el('edgeNodeSummary');
         if (hint) {
             hint.innerHTML = edgeList.length
-                ? '共 ' + edgeList.length + ' 台从机，第一行是主机自己。观众访问从机地址即走该线路；「重命名」会同时改从机页面上的显示。'
-                : '第一行是主机自己；当前没有接入从机<br><span style="font-size:11px;color:#5f5f5f">' +
-                  '装从机时填「主机地址 + 注册密钥」，装完它会自动出现在这里</span>';
+                ? '共 ' + edgeList.length + ' 台从机，第一行是主机自己。观众访问从机地址即走该线路。重命名会同时改从机页面上的显示。'
+                : '第一行是主机自己。当前没有接入从机<br><span style="font-size:11px;color:#5f5f5f">' +
+                  '装从机时填主机地址 + 注册密钥，装完它会自动出现在这里</span>';
         }
         if (!box) return;
-        // 主机那一行始终在最前（2026-10-21 用户要求），只有「频道」一个按钮：
+        // 主机那一行始终在最前，只有频道一个按钮
         // 主机没有 agent，测试连接/查看状态/重命名/重启/删除对它都没意义。
-        // 2026-10-29：主机这行也带上"本机观众数"（从实时监控那份数据里数，不含从机观众）。
+        // 261029，主机这行也带上"本机观众数"，从实时监控那份数据里数，不含从机观众。
         var hostViewers = 0;
         try {
             if (typeof currentClients !== 'undefined' && currentClients && currentClients.length) {
@@ -4394,15 +4394,15 @@
             }
         } catch (err) {}
         var html = '<tr class="edge-host">' +
-            '<td class="edge-line">主机（本机）</td>' +
-            // 地址用 SHOW_HOST：在本机用 127.0.0.1 打开时也显示服务器的局域网地址
-            // （2026-10-21 用户反馈："主机现在 ip 显示 127.0.0.1"）
+            '<td class="edge-line">主机，本机，</td>' +
+            // 地址用 SHOW_HOST，在本机用 127.0.0.1 打开时也显示服务器的局域网地址
+            // 261021主机现在 ip 显示 127.0.0.1
             '<td class="node-ip">' + escapeHtml(SHOW_HOST + (CUR_PORT ? ':' + CUR_PORT : '')) + '</td>' +
             '<td><span class="edge-dot on"></span>在线' +
-                (hostViewers ? ' · ' + hostViewers + ' 人在看' : '') + '</td>' +
-            '<td class="muted">—</td>' +
+                (hostViewers ? '   ' + hostViewers + ' 人在看' : '') + '</td>' +
+            '<td class="muted">，</td>' +
             '<td><button class="btn-xs" onclick="hostChannels()" ' +
-                'title="选择主机首页（导航页）显示哪几路">频道</button></td>' +
+                'title="选择主机首页，导航页，显示哪几路">频道</button></td>' +
             '</tr>';
         if (!edgeList.length) {
             box.innerHTML = html + '<tr><td colspan="5" class="empty">当前没有接入从机</td></tr>';
@@ -4410,17 +4410,17 @@
         }
         edgeList.forEach(function (e, i) {
             var on = e.online === true;
-            // 「来源」列：**名字优先**（2026-10-17 用户：认机器靠 IP + 自定义名字，
-            // 线路号不是必须的）；配了线路号才在名字后面附一句。
-            var srcText = (e.name || '（未命名）') + (e.line ? '（线路 ' + e.line + '）' : '');
+            // 来源列，名字优先，261017，认机器靠 IP + 自定义名字
+            // 线路号不是必须的。配了线路号才在名字后面附一句。
+            var srcText = (e.name || '，未命名，') + (e.line ? '，线路 ' + e.line + '，' : '');
             html += '<tr>' +
                 '<td class="edge-line">' + escapeHtml(srcText) + '</td>' +
                 '<td class="node-ip">' + escapeHtml(e.ip || '') +
                     (e.watch_port ? ':' + escapeHtml(String(e.watch_port)) : '') + '</td>' +
                 '<td><span class="edge-dot ' + (on ? 'on' : 'off') + '"></span>' +
                     (on ? '在线' : '离线') +
-                    // 2026-10-29 用户要求：从机这行要能看到它那边有多少人在看
-                    (on ? (' · ' + (typeof e.viewers === 'number' ? e.viewers : 0) + ' 人在看') : '') +
+                    // 261029从机这行要能看到它该处有多少人在看
+                    (on ? ('   ' + (typeof e.viewers === 'number' ? e.viewers : 0) + ' 人在看') : '') +
                     '</td>' +
                 '<td class="muted">' + escapeHtml(e.last_seen || '-') + '</td>' +
                 '<td>' +
@@ -4429,20 +4429,20 @@
                     '<button class="btn-xs" onclick="edgeRename(' + i + ')">重命名</button> ' +
                     '<button class="btn-xs" onclick="edgeChannels(' + i + ')">频道</button> ' +
                     '<button class="btn-xs" onclick="edgeAction(' + i + ',\'restart\')">重启</button>' +
-                    // 删除只在**离线**时出现（2026-10-21 用户要求）：
+                    // 删除只在离线时出现
                     // 在线的从机还在上报，删了它下一轮就又登记回来，按钮会"点了没用"。
                     (on ? '' : ' <button class="btn-xs" onclick="edgeDelete(' + i + ')">删除</button>') +
                 '</td>' +
                 '</tr>';
-            // 展开行：状态明细（点「查看状态」后填这里）
+            // 展开行，状态明细，点查看状态后填这里
             html += '<tr id="edgeDetail' + i + '" style="display:none"><td colspan="5" class="muted" ' +
                 'style="padding-left:24px"></td></tr>';
         });
         box.innerHTML = html;
     }
 
-    // 频道勾选对话框（2026-10-21）：从机那一行和主机那一行共用这一套界面。
-    // current = 现在勾着哪几路；onSave(picked, close) 由调用方决定往哪存。
+    // 频道勾选对话框，从机那一行和主机那一行共用这一套界面。
+    // current = 现在勾着哪几路。onSave(picked, close) 由调用方决定往哪存。
     function channelPickDialog(title, hintText, current, onSave) {
         fetchJson('/control/channels').then(function (j) {
             var chans = (j && j.channels) || [];
@@ -4457,7 +4457,7 @@
                 var ck = allowed.indexOf(c.name) >= 0 ? ' checked' : '';
                 return '<label style="display:block;padding:6px 0;font-size:14px;cursor:pointer">' +
                     '<input type="checkbox" value="' + c.name + '"' + ck + ' style="margin-right:8px">' +
-                    c.name + (c.public ? '（公开）' : '（私有）') + '</label>';
+                    c.name + (c.public ? '，公开，' : '，私有，') + '</label>';
             }).join('');
             mask.innerHTML = '<div style="background:#333;border:1px solid #4a4a4a;border-radius:8px;' +
                 'padding:20px 24px;min-width:320px;color:#eee">' +
@@ -4479,15 +4479,15 @@
                 onSave(picked, function () { mask.parentNode.removeChild(mask); });
             };
         }).catch(function (err) {
-            showToast('读取频道失败：' + err.message, false);
+            showToast('读取频道失败，' + err.message, false);
         });
     }
 
-    // 从机 →「频道」按钮：勾选这台从机允许显示哪几路（2026-10-21 多路流）
+    // 从机，频道按钮，勾选这台从机允许显示哪几路 261021多路流
     function edgeChannels(i) {
         var e = edgeList[i];
         if (!e) return;
-        channelPickDialog('「' + (e.name || e.ip) + '」允许显示哪些频道',
+        channelPickDialog('' + (e.name || e.ip) + '允许显示哪些频道',
             '没勾的不出现在这台从机的页面上', e.channels, function (picked, close) {
             fetchJson(controlUrl('/control/edge/action?action=channels'), {
                 method: 'POST',
@@ -4496,18 +4496,18 @@
             }).then(function () {
                 e.channels = picked;
                 close();
-                showToast('已保存：' + (e.name || e.ip) + ' 显示 ' + picked.join('、'));
+                showToast('已保存，' + (e.name || e.ip) + ' 显示 ' + picked.join('，'));
             }).catch(function (err) {
-                showToast('保存失败：' + err.message, false);
+                showToast('保存失败，' + err.message, false);
             });
         });
     }
 
-    // 主机 →「频道」按钮（2026-10-21 用户要求）：主机首页显示哪几路。
-    // 默认跟着"公开"走；在这里勾了私有频道，主机首页也会出现它。
+    // 主机，频道按钮，主机首页显示哪几路。
+    // 默认跟着"公开"走。在这里勾了私有频道，主机首页也会出现它。
     function hostChannels() {
         channelPickDialog('主机首页显示哪些频道',
-            '没勾的不出现在主机首页（这里可以给主机自己看私有频道）',
+            '没勾的不出现在主机首页，这里可以给主机自己看私有频道，',
             hostChannelsSel, function (picked, close) {
             fetchJson(controlUrl('/control/edge/action?action=host_channels'), {
                 method: 'POST',
@@ -4516,22 +4516,22 @@
             }).then(function (j) {
                 hostChannelsSel = picked;
                 close();
-                showToast((j && j.message) || ('已保存：主机首页显示 ' + picked.join('、')));
+                showToast((j && j.message) || ('已保存，主机首页显示 ' + picked.join('，')));
             }).catch(function (err) {
-                showToast('保存失败：' + err.message, false);
+                showToast('保存失败，' + err.message, false);
             });
         });
     }
 
-    // 删除从机（只在离线时给出按钮）：只是从列表里删掉这一行记录。
-    // 从机本身没被卸载，它以后只要再连上来（agent 自动注册），还会重新出现。
+    // 删除从机，只在离线时给出按钮，只是从列表里删掉这一行记录。
+    // 从机本身没被卸载，它以后只要再连上来，agent 自动注册，还会重新出现。
     function edgeDelete(i) {
         var e = edgeList[i];
         if (!e) return;
         askConfirm({
             title: '删除从机',
-            text: '从列表里删掉「' + (e.name || e.ip) + '」（' + e.ip + '）。' +
-                  '只是删掉这条记录，从机本身不会被卸载；它以后重新联网上报时还会再出现。',
+            text: '从列表里删掉' + (e.name || e.ip) + '，' + e.ip + '。' +
+                  '只是删掉这条记录，从机本身不会被卸载。它以后重新联网上报时还会再出现。',
             okText: '删除',
             onOk: function () {
                 fetchJson(controlUrl('/control/edge?ip=' + encodeURIComponent(e.ip)), { method: 'DELETE' })
@@ -4540,7 +4540,7 @@
                         loadEdges();
                     })
                     .catch(function (err) {
-                        showToast('删除失败：' + ((err && err.message) || ''), false);
+                        showToast('删除失败，' + ((err && err.message) || ''), false);
                     });
             }
         });
@@ -4560,7 +4560,7 @@
         if (action === 'restart') {
             askConfirm({
                 title: '重启从机',
-                text: '将重启从机「' + (e.name || e.ip) + '」的 SRS 与 nginx，走这台从机的观众会断几秒，确定吗？',
+                text: '将重启从机' + (e.name || e.ip) + '的 SRS 与 nginx，走这台从机的观众会断几秒，确定吗。',
                 okText: '确定重启',
                 countdown: 3,
                 onOk: function () { edgeActionDo(i, action); }
@@ -4573,12 +4573,12 @@
     function edgeActionDo(i, action) {
         var e = edgeList[i];
         if (!e) return;
-        // 先给"我收到了"的即时反馈：请求可能要等好几秒（尤其是重启），
-        // 没有即时提示的话用户会以为没反应（2026-10-13 用户反馈的正是这个）。
-        var doing = { test: '正在测试连接…', status: '正在读取状态…',
-                      restart: '正在重启从机（约 10 秒）…' }[action] || '正在处理…';
-        showToast(doing + '（' + (e.name || e.ip) + '）');
-        // 动作放进 URL，这样服务器把它记进「操作记录」时能认出具体做了什么
+        // 先给"我收到了"的即时反馈，请求可能要等好几秒，尤其是重启
+        // 没有即时提示的话用户会以为无响应 261013正是这个现象。
+        var doing = { test: '正在测试连接', status: '正在读取状态',
+                      restart: '正在重启从机，约 10 秒，' }[action] || '正在处理';
+        showToast(doing + '，' + (e.name || e.ip) + '，');
+        // 动作放进 URL，这样服务器把它记进操作记录时能认出具体做了什么
         fetchJson(controlUrl('/control/edge/action?action=' + encodeURIComponent(action)), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -4587,34 +4587,34 @@
             if (!j) { showToast('没有回应', false); return; }
             if (action === 'status' && j.ok && j.status) {
                 var s = j.status;
-                edgeDetail(i, '线路 ' + escapeHtml(String(s.line || '-')) + '（' + escapeHtml(s.name || '') + '）' +
-                    ' · 地址 ' + escapeHtml(s.ip || '') + ':' + escapeHtml(String(s.watch_port || '')) +
-                    '<br>SRS：' + escapeHtml(s.srs || '-') + ' · nginx：' + escapeHtml(s.nginx || '-') +
-                    '<br>回源主机：' + escapeHtml(s.master || '-') +
-                    ' · 当前流：' + (s.streams || 0) + ' 路' +
-                    (s.stream_names && s.stream_names.length ? '（' + escapeHtml(s.stream_names.join('、')) + '）' : '') +
-                    ' · 推流中：' + (s.publishers || 0) + ' · 观众：' + (s.viewers || 0) +
-                    ' · 码率：' + (s.kbps || 0) + ' kbps' +
-                    '<br>从机时间：' + escapeHtml(s.time || ''));
+                edgeDetail(i, '线路 ' + escapeHtml(String(s.line || '-')) + '，' + escapeHtml(s.name || '') + '，' +
+                    '   地址 ' + escapeHtml(s.ip || '') + ':' + escapeHtml(String(s.watch_port || '')) +
+                    '<br>SRS，' + escapeHtml(s.srs || '-') + '   nginx，' + escapeHtml(s.nginx || '-') +
+                    '<br>回源主机，' + escapeHtml(s.master || '-') +
+                    '   当前流，' + (s.streams || 0) + ' 路' +
+                    (s.stream_names && s.stream_names.length ? '，' + escapeHtml(s.stream_names.join('，')) + '，' : '') +
+                    '   推流中，' + (s.publishers || 0) + '   观众，' + (s.viewers || 0) +
+                    '   码率，' + (s.kbps || 0) + ' kbps' +
+                    '<br>从机时间，' + escapeHtml(s.time || ''));
                 showToast('已读取状态', true);
             } else {
                 showToast((j.message || (j.ok ? '完成' : '失败')), !!j.ok);
             }
             if (action === 'test' || action === 'restart') loadEdges();
         }).catch(function (err) {
-            showToast('请求失败：' + ((err && err.message) || ''), false);
+            showToast('请求失败，' + ((err && err.message) || ''), false);
         });
     }
 
     function edgeRename(i) {
         var e = edgeList[i];
         if (!e) return;
-        var name = window.prompt('给这台从机起个名字（显示在主机和从机页面上）：', e.name || '');
+        var name = window.prompt('给这台从机起个名字，显示在主机和从机页面上，', e.name || '');
         if (name === null) return;
         name = String(name).trim();
         if (!name) { showToast('名字不能为空', false); return; }
-        // 2026-10-17：线路号不再是必须的 —— 留空就是"没有线路号"，只按名字显示
-        var line = window.prompt('线路号（可留空；现在不是必须的，认机器靠 IP + 名字）：', String(e.line || ''));
+        // 261017，线路号不再是必须的，留空就是"没有线路号"，只按名字显示
+        var line = window.prompt('线路号，可留空。现在不是必须的，认机器靠 IP + 名字，', String(e.line || ''));
         if (line === null) return;
         line = String(line).trim();
         if (line && !/^\d+$/.test(line)) { showToast('线路号要么留空，要么填数字', false); return; }
@@ -4626,27 +4626,27 @@
             showToast((j && j.message) || '已提交', !!(j && j.ok));
             loadEdges();
         }).catch(function (err) {
-            showToast('改名失败：' + ((err && err.message) || ''), false);
+            showToast('改名失败，' + ((err && err.message) || ''), false);
         });
     }
 
-    // 2026-11-26：从机的原生控制台/API 已关闭（只允许从机本机访问），
-    // 所以「主机 + 各从机 原生控制台地址」那张清单删掉了；从机排障走 SSH 隧道。
+    // 261126，从机的原生控制台/API 已关闭，只允许从机本机访问
+    // 所以主机 + 各从机 原生控制台地址那张清单删掉了。从机排障走 SSH 隧道。
 
     // ============================================================
-    //  页签切换（只切 display，不重新加载页面，不丢已有数据）
+    //  页签切换，只切 display，不重新加载页面，不丢失已有数据
     // ============================================================
     // 页签清单直接从 DOM 读，不再手写数组。
-    // 之前这里写死了 ['monitor','server','stream','advanced']，
-    // 新增「日志」页签时忘了登记，导致 normalizeTab('logs') 退回 'monitor'，
-    // 表现就是"点日志没反应"。改成从 DOM 派生，从根上避免这类遗漏。
+    // 之前这里固定了 ['monitor','server','stream','advanced']
+    // 新增日志页签时忘了登记，导致 normalizeTab('logs') 退回 'monitor'
+    // 表现就是"点日志无响应"。改成从 DOM 派生，从根上避免这类遗漏。
     var TABS = Array.prototype.map.call(
         document.querySelectorAll('.tabs .tab'),
         function (b) { return b.getAttribute('data-tab'); }
     ).filter(function (x) { return !!x; });
     var currentTab = 'monitor';
-    var serverTick = 0;    // 供轮询节流：每 3 个 tick 刷新一次服务器状态
-    var tickCount = 0;     // 供轮询节流：每 5 个 tick 取一次各从机出口速率（2026-10-26）
+    var serverTick = 0;    // 供轮询节流，每 3 个 tick 刷新一次服务器状态
+    var tickCount = 0;     // 供轮询节流，每 5 个 tick 取一次各从机出口速率
 
     function normalizeTab(name) {
         return (TABS.indexOf(name) !== -1) ? name : 'monitor';
@@ -4655,9 +4655,9 @@
         return currentTab === normalizeTab(name);
     }
 
-    // 2026-12-12：致谢页"卷轴从上向下展开 + 文字由左上至右下渐显"
-    // 注意：页签是 display:none → 显示，同一帧里改样式浏览器不会做过渡，
-    // 所以要等一帧（30ms）再加动画 class。
+    // 261212，致谢页"卷轴从上向下展开 + 文字由左上至右下渐显"
+    // 注意，页签是 display:none，显示，同一帧里改样式浏览器不会做过渡
+    // 所以要等一帧，30ms，再加动画 class。
     function playThanksAnimation() {
         var pane = el('tab-thanks');
         var card = el('thanksCard');
@@ -4670,7 +4670,7 @@
         }, 40);
     }
 
-    // 初始化：给致谢卡片里的每一块加上"待显示"class（页面加载时就把初始态定好）
+    // 初始化，给致谢卡片里的每一块加上"待显示"class，页面加载时就把初始态定好
     function initThanksReveal() {
         var card = el('thanksCard');
         if (!card) return;
@@ -4684,7 +4684,7 @@
     function switchTab(name) {
         name = normalizeTab(name);
         var pane = el('tab-' + name);
-        // 守卫：重复点击当前页签直接返回，避免无谓刷新（首个页签初始化时 pane 自带 display:none，需放行）
+        // 守卫，重复点击当前页签直接返回，避免无谓刷新，首个页签初始化时 pane 自带 display:none，需放行
         if (name === currentTab && pane && pane.style.display !== 'none') return;
         currentTab = name;
 
@@ -4698,13 +4698,13 @@
             else b.classList.remove('active');
         });
 
-        // URL hash：刷新后仍停在同一个页签
+        // URL hash，刷新后仍停在同一个页签
         if (location.hash !== '#' + name) {
             try { history.replaceState(null, '', '#' + name); }
             catch (e) { location.hash = name; }
         }
 
-        // 进入页签时按需拉一次数据（不重建任何 DOM，数据不丢）
+        // 进入页签时按需拉一次数据，不重建任何 DOM，数据不丢失
         if (name === 'server') { loadServerStatus(); loadEdges(); }
         if (name === 'stream') refreshNativePlayerState();
         if (name === 'logs') loadLogs();
@@ -4731,7 +4731,7 @@
     });
 
     // ============================================================
-    //  挂到 window（所有 inline onclick 用到的函数都必须在这里）
+    //  挂到 window，所有 inline onclick 用到的函数都必须在这里
     // ============================================================
     window.escapeHtml = escapeHtml;
     window.escapeAttr = escapeAttr;
@@ -4792,7 +4792,7 @@
     window.resetPoster = resetPoster;
     window.refreshPosterPreview = refreshPosterPreview;
     window.showToast = showToast;
-    // 服务器状态（供调试/手动调用）
+    // 服务器状态，供调试/手动调用
     window.loadServerStatus = loadServerStatus;
 
     // ============================================================
@@ -4813,16 +4813,16 @@
         updateStreamInfo();
         refreshPosterPreview();
 
-        // 按 URL hash 恢复页签（默认「实时监控」）
+        // 按 URL hash 恢复页签，默认实时监控
         var initial = (location.hash || '').replace('#', '');
         initThanksReveal();
         switchTab(normalizeTab(initial));
 
         fetchData();
         loadServerStatus();
-        loadRecords();      // 让「录制盘快满」的横幅在打开页面时就能出现
-        // 每 30 秒刷新一次录制状态：这样"正在录制"的红点和横幅不会过时
-        // （万一在别处把录制停了，这里也会跟着消失）
+        loadRecords();      // 让录制盘快满的横幅在打开页面时就能出现
+        // 每 30 秒刷新一次录制状态，这样"正在录制"的红点和横幅不会过时
+        //万一在别处把录制停了，这里也会跟着消失
         setInterval(loadRecords, 30000);
         startAutoRefresh();
     })();

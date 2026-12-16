@@ -32,11 +32,11 @@
         transition: background 0.15s; min-width: 260px; font-weight: 400;
     }
     .btn:hover { background: #c7431a; }
-    /* 次要按钮：和主按钮同尺寸同位置，只用颜色区分主次 */
+    /* 次要按钮，和主按钮同尺寸同位置，只用颜色区分主次 */
     .btn.secondary { background: #504f4f; color: #f5f5f5; }
     .btn.secondary:hover { background: #5c5c5c; }
     .btn-stack { display: flex; flex-direction: column; gap: 12px; }
-    /* 次要入口：小字、低对比度、放在右下角，不抢眼 */
+    /* 次要入口，小字，低对比度，放在右下角，不抢眼 */
     .minor {
         margin-top: 36px;
         text-align: right;
@@ -53,7 +53,7 @@
         <div class="subtitle">LIVE STREAMING</div>
         <div class="btn-stack" id="btnStack">
             <a id="watchBtn" href="/players/index.html?autostart=true" class="btn">观看直播</a>
-            <a id="nativeBtn" href="/players/srs_player.html" class="btn secondary" style="display:none">观看直播（SRS 原生播放器）</a>
+            <a id="nativeBtn" href="/players/srs_player.html" class="btn secondary" style="display:none">观看直播，SRS 原生播放器，</a>
         </div>
         <div class="minor">
             <div><a href="/console.html">控制台</a></div>
@@ -71,8 +71,8 @@
         var stack = document.getElementById('btnStack');
         var n = document.getElementById('nativeBtn');
 
-        // api 用当前网页端口（nginx 会把 /api/ 转给 SRS），
-        // 不能填 1985 —— 那个端口只监听本机，局域网上的浏览器够不到。
+        // api 用当前网页端口，nginx 会把 /api/ 转给 SRS
+        // 不能填 1985，那个端口只监听本机，局域网上的浏览器够不到。
         if (n) n.href = origin + '/players/srs_player.html?autostart=true&stream=' + name + '.flv' +
             '&server=' + location.hostname + '&port=' + port + '&api=' + port + '&schema=' + schema;
 
@@ -80,12 +80,12 @@
             return origin + '/players/index.html?autostart=true&stream=' + encodeURIComponent(nm);
         }
 
-        // 2026-10-21：多路流。频道清单从 /channels 取（只给流名，不给密钥）。
-        // 只有一个频道时，按钮文字还是「观看直播」，跟以前一模一样。
+        // 261021，多路流。频道清单从 /channels 取，只给流名，不给密钥。
+        // 只有一个频道时，按钮文字还是观看直播，跟以前一模一样。
         function paint(chans) {
             if (!chans || !chans.length) chans = [{ name: 'livestream' }];
             var html = chans.map(function (c) {
-                var label = (chans.length === 1) ? '观看直播' : ('观看 · ' + c.name);
+                var label = (chans.length === 1) ? '观看直播' : ('观看   ' + c.name);
                 return '<a class="btn" href="' + playerLink(c.name) + '">' + label + '</a>';
             }).join('');
             if (!stack) return;

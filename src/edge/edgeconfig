@@ -1,8 +1,8 @@
 #!/bin/bash
 # ============================================================================
-#  从机（边缘节点）配置与启停
+#  从机，边缘节点，配置与启停
 #
-#  用法（都要 sudo，因为要动 /opt/live-edge 和 docker）：
+#  用法，都要 sudo，因为要动 /opt/live-edge 和 docker
 #      sudo edgeconfig                     看当前设置
 #      sudo edgeconfig set master=192.168.1.3
 #      sudo edgeconfig set name=区域B
@@ -13,7 +13,7 @@
 #      sudo edgeconfig render              按当前设置重新生成 srs.conf
 #      sudo edgeconfig up / down / restart / logs
 #
-#  改完 master 这类参数后会自动 render + restart（会短暂断开这台从机的流）。
+#  改完 master 这类参数后会自动 render + restart，会短暂断开这台从机的流。
 # ============================================================================
 set -u
 
@@ -21,40 +21,40 @@ BASE=/opt/live-edge
 CONF="$BASE/edge.conf"
 TEMPLATE="$BASE/templates/srs.conf"
 
-C="srs-edge"          # 容器名（compose.yaml 里写死的那个）
+C="srs-edge"          # 容器名，compose.yaml 里固定的那个
 
-die() { echo "  出错：$*" >&2; exit 1; }
+die() { echo "  出错，$*" >&2; exit 1; }
 
-need_root() { [ "$(id -u)" = "0" ] || die "这个命令要用 sudo 跑"; }
+need_root() { [ "$(id -u)" = "0" ] || die "这个命令要用 sudo 运行"; }
 
-# ---- 默认值（第一次跑时写入 edge.conf）----
-# 2026-10-17 用户决定：**线路号不再是必填**。从机的身份就是它的 IP，
-# 给人看的标签用「名字」（装的时候先给个默认，之后在主机网页上随时改）。
-# LINE 留着只是为了兼容老配置：填了就多显示一个"线路 N"，留空就只显示名字。
+# ---- 默认值，第一次运行时写入 edge.conf，----
+# 261017线路号不再是必填。从机的身份就是它的 IP
+# 给人看的标签用名字，安装时先给个默认，之后在主机网页上随时改。
+# LINE 留着只是为了兼容旧配置，填了就多显示一个"线路 N"，留空就只显示名字。
 defaults() {
   cat <<EOF
-# 从机（边缘节点）设置 —— 由 edgeconfig 读写，手改也行（改完记得 render）
+# 从机，边缘节点，设置，由 edgeconfig 读写，手工修改也行，改完记得 render
 MASTER_IP=
 MASTER_RTMP_PORT=1935
-# 主机控制台的网页端口（从机页面上的"控制台"入口按它拼地址）
+# 主机控制台的网页端口，从机页面上的"控制台"入口按它拼地址
 MASTER_WATCH_PORT=8888
-# 注册密钥：必须和主机的一致（主机网页「从机」页签里能看到）
+# 注册密钥，必须和主机的一致，主机网页从机页签里能看到
 MASTER_TOKEN=
-# 线路号：**可以留空**（别只靠它认机器，机器是按 IP 认的）
+# 线路号，可以留空，别只靠它认机器，机器是按 IP 认的
 LINE=
-# 名字：给人和网页看的标签；留空会自动用"从机-<本机IP最后一段>"
+# 名字，给人和网页看的标签。留空会自动用"从机-<本机IP最后一段>"
 NAME=
 RTMP_PORT=1935
 API_PORT=1985
 SRS_WEB_PORT=8080
 WATCH_PORT=8888
-# edge agent：让主机网页能"测连接 / 看状态 / 重命名 / 重启"这台从机
+# edge agent，让主机网页能"测连接 / 看状态 / 重命名 / 重启"这台从机
 AGENT_PORT=8890
 AGENT_TOKEN=$(LC_ALL=C tr -dc 'a-z0-9' < /dev/urandom | head -c 24)
 EOF
 }
 
-# 本机默认名字：从机-<IP 最后一段>（用户说"名称可以先随便/自适应，之后去网页改"）
+# 本机默认名字，从机-<IP 最后一段>，"名称可以先随便/自适应，之后去网页改"
 default_name() {
   local ip last
   ip="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}')"
@@ -63,7 +63,7 @@ default_name() {
   if [ -n "$last" ]; then printf '从机-%s' "$last"; else printf '从机'; fi
 }
 
-# 实际生效的名字（配置里空着就用默认名）
+# 实际生效的名字，配置里空着就用默认名
 eff_name() {
   local n
   n="$(get NAME)"
@@ -80,14 +80,14 @@ get() {
 }
 
 show() {
-  echo "从机当前设置（$CONF）："
-  if [ -f "$CONF" ]; then sed 's/^/  /' "$CONF"; else echo "  （还没生成，用的是默认值）"; fi
+  echo "从机当前设置，$CONF，"
+  if [ -f "$CONF" ]; then sed 's/^/  /' "$CONF"; else echo "，还没生成，用的是默认值，"; fi
   echo
   local ln
   ln="$(get LINE)"
-  echo "  实际生效的名字：$(eff_name)$( [ -n "$ln" ] && printf '，线路 %s' "$ln" || printf '（没有线路号——这台机器按 IP 识别，名字可在主机网页随时改）' )"
-  echo "  容器状态：$(docker ps --filter "name=$C" --format '{{.Status}}' 2>/dev/null || echo '没在跑')"
-  echo "  渲染结果：$([ -f "$BASE/srs.conf" ] && echo "在（$(stat -c%y "$BASE/srs.conf" | cut -d. -f1)）" || echo '还没渲染')"
+  echo "  实际生效的名字，$(eff_name)$( [ -n "$ln" ] && printf '，线路 %s' "$ln" || printf '，没有线路号，这台机器按 IP 识别，名字可在主机网页随时改，' )"
+  echo "  容器状态，$(docker ps --filter "name=$C" --format '{{.Status}}' 2>/dev/null || echo '未运行')"
+  echo "  渲染结果，$([ -f "$BASE/srs.conf" ] && echo "在，$(stat -c%y "$BASE/srs.conf" | cut -d. -f1)，" || echo '还没渲染')"
 }
 
 # ---- 按设置渲染 srs.conf 和 nginx.conf ----
@@ -95,11 +95,11 @@ render() {
   [ -f "$TEMPLATE" ] || die "找不到模板 $TEMPLATE"
   local master line name
   master="$(get MASTER_IP)"
-  # 线路号可以空着（用户 2026-10-17：认机器靠 IP + 名字，线路号不再需要）
+  # 线路号可以空着 261017认机器靠 IP + 名字，线路号不再需要
   line="$(get LINE)"
-  # 名字空着就给个自动的（从机-<IP最后一段>），之后可在主机网页上改
+  # 名字空着就给个自动的，从机-<IP最后一段>，之后可在主机网页上改
   name="$(eff_name)"
-  [ -n "$master" ] || die "MASTER_IP 是空的 —— 先跑：sudo edgeconfig set master=<主机IP>"
+  [ -n "$master" ] || die "MASTER_IP 是空的，先运行，sudo edgeconfig set master=<主机IP>"
 
   local pairs=(
     "__MASTER_IP__=$(get MASTER_IP)"
@@ -122,21 +122,21 @@ render() {
     for p in "${pairs[@]}"; do args+=(-e "s|${p%%=*}|${p#*=}|g"); done
     sed "${args[@]}" "$BASE/templates/$tpl" > "$out" || die "渲染 $tpl 失败"
     if grep -qE '__[A-Z_]+__' "$out"; then
-      echo "  警告：$tpl 渲染后还剩下这些占位符没替换：" >&2
+      echo "  警告，$tpl 渲染后还剩下这些占位符没替换，" >&2
       grep -oE '__[A-Z_]+__' "$out" | sort -u | sed 's/^/    /' >&2
       die "模板和设置对不上"
     fi
   done
 
-  # 观看页要用的地址（页面开起来自己读这个文件，所以改地址不用动 HTML）
+  # 观看页要用的地址，页面开起来自己读这个文件，所以改地址不用动 HTML
   local mconsole="http://$(get MASTER_IP):$(get MASTER_WATCH_PORT 8888)/console.html"
-  # 主机的"根地址"（不带路径）。从机导航页要跨源查主机上的
-  # /players/native-player.on（那个文件在不在 = 主机那个开关开没开），
-  # 靠的就是这个值 —— 见 web/index.html 里的 masterOrigin。
+  # 主机的"根地址"，不带路径。从机导航页要跨源查主机上的
+  # /players/native-player.on，那个文件在不在 = 主机那个开关开没开
+  # 靠的就是这个值，见 web/index.html 里的 masterOrigin。
   local morigin="http://$(get MASTER_IP):$(get MASTER_WATCH_PORT 8888)"
   mkdir -p "$BASE/web"
   cat > "$BASE/web/nav.js" <<EOF
-/* 由 edgeconfig 生成，别手改 —— 改设置请用 sudo edgeconfig set */
+/* 由 edgeconfig 生成，别手工修改，改设置请用 sudo edgeconfig set */
 window.LIVE_EDGE = {
   line: $( [ -n "$line" ] && printf '"%s"' "$line" || printf '""' ),
   name: "$name",
@@ -146,8 +146,8 @@ window.LIVE_EDGE = {
 EOF
   chown -R "$(getowner)" "$BASE/web" 2>/dev/null || true
 
-  echo "  已按设置生成 srs.conf、nginx.conf 和 web/nav.js（主机 $master，名字 $name$([ -n "$line" ] && printf '，线路 %s' "$line")）"
-  echo "  控制台入口指向：$mconsole"
+  echo "  已按设置生成 srs.conf，nginx.conf 和 web/nav.js，主机 $master，名字 $name$([ -n "$line" ] && printf '，线路 %s' "$line")，"
+  echo "  控制台入口指向，$mconsole"
 }
 
 getowner() {
@@ -158,7 +158,7 @@ getowner() {
 setkey() {
   local kv="$1" key val
   key="${kv%%=*}"; val="${kv#*=}"
-  [ "$key" != "$kv" ] || die "写法不对，应该是 名字=值（例如 master=192.168.1.3）"
+  [ "$key" != "$kv" ] || die "写法不对，应该是 名字=值，例如 master=192.168.1.3，"
   case "$key" in
     master) key=MASTER_IP ;;
     master_rtmp_port|masterport) key=MASTER_RTMP_PORT ;;
@@ -189,7 +189,7 @@ main() {
     show|"") show ;;
     set)
       shift
-      [ $# -ge 1 ] || die "用法：sudo edgeconfig set 名字=值"
+      [ $# -ge 1 ] || die "用法，sudo edgeconfig set 名字=值"
       local restart=0
       for kv in "$@"; do
         setkey "$kv"
@@ -199,11 +199,11 @@ main() {
       done
       render
       if [ "$restart" = "1" ]; then
-        # 2026-10-25 修：原来只重启 srs-edge，**漏了 srs-edge-nginx**。
-        # nginx.conf 是"单个文件挂载"进容器的（Docker 认启动时的 inode），
-        # render 换了文件后不重启 nginx 容器，容器里还是旧配置 ——
-        # 表现就是：改了 master、从机能拉流，但 /streamstatus 还指向旧主机 → 502 →
-        # 播放器以为"没开播"（区域节点4 192.168.1.24 就是这么中招的）。
+        # 261025修，原来只重启 srs-edge，漏了 srs-edge-nginx。
+        # nginx.conf 是"单个文件挂载"进容器的，Docker 认启动时的 inode
+        # render 换了文件后不重启 nginx 容器，容器里还是旧配置
+        # 表现就是，改了 master，从机能拉流，但 /streamstatus 还指向旧主机，502
+        # 播放器以为"没开播"，区域节点4 192.168.1.24 就是这么中招的。
         for c in srs-edge srs-edge-nginx; do
           if docker ps -a --filter "name=^${c}$" --format '{{.Names}}' | grep -q .; then
             docker restart "$c" >/dev/null && echo "  已重启 $c"
@@ -213,18 +213,18 @@ main() {
       ;;
     render)
       render
-      # 同样的道理：手动 render 之后也要让 nginx 容器重新读文件（在跑才重启）
+      # 同样的道理，手动 render 之后也要让 nginx 容器重新读文件，在运行才重启
       if docker ps --filter "name=^srs-edge-nginx$" --format '{{.Names}}' | grep -q .; then
-        docker restart srs-edge-nginx >/dev/null && echo "  已重启 srs-edge-nginx（让它读到新配置）"
+        docker restart srs-edge-nginx >/dev/null && echo "  已重启 srs-edge-nginx，让它读到新配置，"
       fi
       ;;
     up)     ( cd "$BASE" && docker compose up -d ) ;;
     down)   ( cd "$BASE" && docker compose down ) ;;
     restart) docker restart "$C" >/dev/null && echo "  已重启 $C" ;;
     reload)  docker exec srs-edge-nginx nginx -s reload 2>/dev/null && echo "  已让 nginx 重新读配置" \
-               || { echo "  nginx 没在跑或重载失败，直接重启它"; docker restart srs-edge-nginx >/dev/null && echo "  已重启 nginx"; } ;;
+               || { echo "  nginx 未运行或重载失败，改为直接重启"; docker restart srs-edge-nginx >/dev/null && echo "  已重启 nginx"; } ;;
     logs)   docker logs --tail 50 -f "$C" ;;
-    *)      die "不认识的用法：$1（看文件头的说明）" ;;
+    *)      die "不认识的用法，$1，看文件头的说明，" ;;
   esac
 }
 main "$@"

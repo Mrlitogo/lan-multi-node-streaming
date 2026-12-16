@@ -1,29 +1,29 @@
 #!/bin/bash
 # ============================================================================
-#  从机：打开远程桌面（RDP）+ 关掉息屏/锁屏
+#  从机，打开远程桌面，RDP，+ 关掉息屏/锁屏
 #
-#  和主机同一套做法（gnome-remote-desktop / grdctl），两条关键经验都写在这里：
-#    * 私钥必须是**传统 RSA 格式**（openssl genrsa -traditional），
-#      PKCS#8 会被 FreeRDP 判为无效 → 端口死活不监听
+#  和主机同一套做法，gnome-remote-desktop / grdctl，两条关键经验都写在这里
+#    * 私钥必须是传统 RSA 格式，openssl genrsa -traditional
+#      PKCS#8 会被 FreeRDP 判为无效，端口死活不监听
 #    * 生成后必须 grdctl rdp set-tls-cert / set-tls-key 把路径告诉它
 #
-#  用法： sudo edge-rdp [密码]
+#  用法，sudo edge-rdp [密码]
 #        不给密码就随机生成一个并打印出来
 # ============================================================================
 set -u
 
 U="${SUDO_USER:-$(id -un 1000 2>/dev/null)}"
 [ "$U" = "root" ] && U="$(awk -F: '$3>=1000 && $3<65534 {print $1; exit}' /etc/passwd)"
-die() { echo "  出错：$*" >&2; exit 1; }
-[ "$(id -u)" = "0" ] || die "要用 sudo 跑"
-command -v grdctl >/dev/null || die "这台机器没有 grdctl（没装图形桌面？），远程桌面跳过"
+die() { echo "  出错，$*" >&2; exit 1; }
+[ "$(id -u)" = "0" ] || die "要用 sudo 运行"
+command -v grdctl >/dev/null || die "这台机器没有 grdctl，没装图形桌面。远程桌面跳过"
 
 UID_N="$(id -u "$U")"
 ENV="env XDG_RUNTIME_DIR=/run/user/$UID_N DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$UID_N/bus"
 as_u() { runuser -u "$U" -- $ENV "$@"; }
 D="/home/$U/.local/share/gnome-remote-desktop"
 
-# ⚠️ 注意：下面的循环用了 `set --`（会覆盖位置参数 $1），所以密码必须在循环**之前**取好。
+#注意，下面的循环用了 `set --`，会覆盖位置参数 $1，所以密码必须在循环之前取好。
 WANT_PASS="${1:-}"
 
 echo "=== 1) 证书 ==="
@@ -41,14 +41,14 @@ else
 fi
 as_u grdctl rdp set-tls-cert "$D/rdp-tls.crt" >/dev/null 2>&1
 as_u grdctl rdp set-tls-key  "$D/rdp-tls.key"  >/dev/null 2>&1
-echo "  已把证书路径告诉远程桌面服务"
+echo "  已将证书路径写入远程桌面服务配置"
 
-echo "=== 2) 关掉息屏与锁屏（远程会话能起来的前提）==="
+echo "=== 2) 关闭息屏与锁屏，远程会话可正常启动的前提，==="
 for kv in "org.gnome.desktop.session idle-delay 0" \
           "org.gnome.desktop.screensaver lock-enabled false" \
           "org.gnome.desktop.screensaver idle-activation-enabled false"; do
   set -- $kv
-  if as_u gsettings set "$1" "$2" "$3" 2>/dev/null; then echo "  $2 = $3"; else echo "  $2 设置失败（桌面没登录？）"; fi
+  if as_u gsettings set "$1" "$2" "$3" 2>/dev/null; then echo "  $2 = $3"; else echo "  $2 设置失败，桌面没登录。"; fi
 done
 loginctl unlock-sessions 2>/dev/null || true
 
@@ -71,11 +71,11 @@ done
 IP="$(hostname -I 2>/dev/null | awk '{print $1}')"
 echo
 if [ "$listening" = "1" ]; then
-  echo "  远程桌面已就绪：Windows 上 mstsc 连 $IP:3389"
+  echo "  远程桌面已就绪，Windows 上 mstsc 连 $IP:3389"
   echo "  账号 $U    密码 $PASS"
-  echo "  （首次提示证书不受信任，选"是"即可）"
+  echo "，首次提示证书不受信任，选"是"即可，"
 else
-  echo "  远程桌面打开了，但 3389 还没在听。查日志："
+  echo "  远程桌面打开了，但 3389 还没在听。查日志，"
   echo "    runuser -u $U -- $ENV journalctl --user -u gnome-remote-desktop -n 30 --no-pager"
   exit 1
 fi

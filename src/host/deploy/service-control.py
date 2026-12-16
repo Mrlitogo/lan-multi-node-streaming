@@ -29,7 +29,7 @@ VALID = ("status", "restart", "poster-save", "poster-clear",
          "records-list", "records-delete", "records-toggle", "records-auto",
          "console-install", "rdp-enable")
 
-# 日志：单次读取的行数上限（防止有人一次要一百万行把机器拖垮）
+# 日志，单次读取的行数上限，防止有人一次要一百万行把机器拖垮
 LOG_MAX_LINES = 2000
 LOG_SOURCES = ("actions", "nginx", "auth", "srs")
 
@@ -38,9 +38,9 @@ POSTER_FILE = os.path.join(POSTER_DIR, "poster.jpg")
 POSTER_DEFAULT = os.path.join(POSTER_DIR, "poster-default.jpg")
 POSTER_MAX_BYTES = 8 * 1024 * 1024
 
-# 导航页上「SRS 原生播放器」入口的开关，用一个空标记文件表示。
-# 放在 /players/ 下（那一层是免密的），所以导航页自己 HEAD 一下
-# 就知道该不该显示按钮 —— 不需要新增任何接口。
+# 导航页上SRS 原生播放器入口的开关，用一个空标记文件表示。
+# 放在 /players/ 下，那一层是免密的，所以导航页自己 HEAD 一下
+# 就知道该不该显示按钮，不需要新增任何接口。
 NATIVE_FLAG = os.path.join(POSTER_DIR, "native-player.on")
 
 # Magic bytes -> extension, only these formats are accepted
@@ -85,9 +85,9 @@ def collect():
         active, enabled = sysd(unit)
         detail = active
         if enabled == "enabled":
-            detail += "（已设开机自启）"
+            detail += "，已设开机自启，"
         elif enabled == "disabled":
-            detail += "（未设开机自启）"
+            detail += "，未设开机自启，"
         services.append({
             "key": unit,
             "label": label,
@@ -154,7 +154,7 @@ def save_poster():
     if not data:
         return {"ok": False, "message": "没有收到图片数据"}
     if len(data) > POSTER_MAX_BYTES:
-        return {"ok": False, "message": "图片过大（上限 8 MB）"}
+        return {"ok": False, "message": "图片过大，上限 8 MB，"}
 
     kind = None
     for magic, ext in IMAGE_MAGIC:
@@ -166,7 +166,7 @@ def save_poster():
 
     # a real GIF/PNG that is too small is likely broken
     if len(data) < 1024:
-        return {"ok": False, "message": "图片文件似乎不完整（过小）"}
+        return {"ok": False, "message": "图片文件不完整，尺寸过小，"}
 
     os.makedirs(POSTER_DIR, exist_ok=True)
     tmp = POSTER_FILE + ".tmp"
@@ -176,7 +176,7 @@ def save_poster():
         os.replace(tmp, POSTER_FILE)
         os.chmod(POSTER_FILE, 0o644)
     except Exception as e:
-        return {"ok": False, "message": "保存失败：%s" % e}
+        return {"ok": False, "message": "保存失败，%s" % e}
 
     return {
         "ok": True,
@@ -193,38 +193,38 @@ def clear_poster():
         if os.path.exists(POSTER_FILE):
             os.remove(POSTER_FILE)
     except Exception as e:
-        return {"ok": False, "message": "恢复失败：%s" % e}
+        return {"ok": False, "message": "恢复失败，%s" % e}
     return {"ok": True, "message": "已恢复默认封面"}
 
 
 # ============================================================
-#  日志读取（只读，行数有硬上限）
+#  日志读取，只读，行数有硬上限
 #
-#  界限说明：日志是"越滚越大"的东西，所以这里三层设限：
-#    1) 容器日志由 Docker 限制（srs 20MB×3、nginx 10MB×2）；
-#    2) 系统日志由 journald 限制（100MB，见 deploy.py 写入的 drop-in）；
+#  界限说明，日志是"越滚越大"的东西，所以这里三层设限
+#    1) 容器日志由 Docker 限制，srs 20MB×3，nginx 10MB×2。
+#    2) 系统日志由 journald 限制，100MB，见 deploy.py 写入的 drop-in。
 #    3) 本接口单次最多读 LOG_MAX_LINES 行。
 #  操作记录是"从 nginx 日志实时翻译"出来的，不额外落盘，所以不增长。
 # ============================================================
 
-# nginx 访问日志 -> 人话。只挑"改动状态"或管理员才会做的动作，
-# 其余（尤其控制台每 1 秒一次的轮询）全部丢掉。
-# 标签为 None 的表示"按状态码决定文案"（见 _label_for）。
+# nginx 访问日志 -> 人话。只挑"改动状态"或管理员才会做的动作
+# 其余，尤其控制台每 1 秒一次的轮询，全部丢弃。
+# 标签为 None 的表示"按状态码决定文案"，见 _label_for。
 ACTION_RULES = [
-    ("POST", "/login", None),                    # 登录（按状态码区分成功/失败）
+    ("POST", "/login", None),                    # 登录，按状态码区分成功/失败
     ("GET", "/logout", "退出了登录"),
     ("POST", "/control/password", "修改了网页登录密码"),
     ("POST", "/admin/change-secret", "改动了推流密钥"),
     ("POST", "/control/restart", "重启了全部服务"),
-    ("POST", "/control/ui", "改动了「原生播放器」入口开关"),
+    ("POST", "/control/ui", "改动了原生播放器入口开关"),
     ("POST", "/control/poster", "上传了播放器封面"),
     ("DELETE", "/control/poster", "恢复了默认封面"),
-    # 告警页签（2026-10-09 补登记 —— 此前漏登记，导致这些后台操作在「操作记录」里
-    # 静默消失，正是运维文档坑 15 那一类：白名单 + 忘了登记 + 不报错）
+    # 告警页签，261009补登记，此前漏登记，导致这些后台操作在操作记录里
+    # 静默消失，正是运维文档问题 15 所述情况，白名单 + 忘了登记 + 不报错
     ("POST", "/control/alert/config", "改动了告警配置"),
     ("POST", "/control/alert/test", "发了告警测试通知"),
     ("POST", "/control/alert/check", "运行了告警体检"),
-    # 录制（2026-10-10 新增）
+    # 录制
     ("GET", "/records/", "下载了录制文件"),
     ("POST", "/control/records/delete", "删除了录制文件"),
     ("POST", "/control/records/toggle", "改了录制开关"),
@@ -233,29 +233,29 @@ ACTION_RULES = [
     ("GET", "/check", "运行了系统自检"),
     ("GET", "/console/", "打开了 SRS 官方控制台"),
     ("GET", "/console.html", "打开了控制台"),
-# 从机（边缘节点）管理（2026-10-13 新增）。
-    # ⚠️ 用户要求"操作台所有的操作都应该进日志" —— 之前这里的从机动作**一条都没登记**，
-    #    所以重启/改名从机在「操作记录」里完全看不到。
-    # 注意顺序：更具体的 /control/edge/action 必须排在 /control/edge 前面
-    # （_label_for 是按 startswith 匹配的，前面那条先命中）。
+# 从机，边缘节点，管理。
+    #注意，操作台所有的操作都应该进日志，之前这里的从机动作一条都没登记
+    #    所以重启/改名从机在操作记录里完全看不到。
+    # 注意顺序，更具体的 /control/edge/action 必须排在 /control/edge 前面
+    #_label_for 是按 startswith 匹配的，前面那条先命中。
     ("POST", "/control/edge/action", "操作了从机"),
-    # 2026-10-21：从机列表里"离线才能删"，删除动作也要进操作记录（坑 15 的规矩）
+    # 261021，从机列表里"离线才能删"，删除动作也要进操作记录，问题 15 的约定
     ("DELETE", "/control/edge", "删除了从机"),
     ("GET", "/control/edge", "查看了从机列表"),
 ]
 
 
-# 这些路径**永远不进操作记录**：它们是网页自己的轮询，不是人的操作。
-# （判断依据：会被定时器反复请求；记进去只会把真正的动作挤没。）
-# 这些路径**永远不进操作记录**：单纯是网页轮询、不是人的操作。
-# （从机列表不列在这里 —— 它每次都是"查看"动作，靠 _fold_records 把连续重复折叠成
-#   「查看了从机列表 ×N」就够了，一条都不记反而看不出"有人一直开着页面"。）
+# 这些路径永远不进操作记录，它们是网页自己的轮询，不是人的操作。
+#判断依据，会被定时器反复请求。记进去只会把真正的动作挤没。
+# 这些路径永远不进操作记录，单纯是网页轮询，不是人的操作。
+#从机列表不列在这里，它每次都是"查看"动作，靠 _fold_records 把连续重复折叠成
+#   查看了从机列表 ×N就够了，一条都不记反而看不出"有人一直开着页面"。
 NEVER_LOG = ()
 
-# 从机动作的中文说法：路径里带 action，具体动作在请求体里（nginx 日志看不到），
-# 所以这里按"能看出来的"给一个稳妥的通用说明 + 请求体关键词（如果有）。
+# 从机动作的中文说法，路径里带 action，具体动作在请求体里，nginx 日志看不到
+# 所以这里按"能看出来的"给一个稳妥的通用说明 + 请求体关键词，如果有。
 EDGE_ACTION_WORDS = (
-    # host_channels 必须排在 channels 前面（它是 channels 的超集，_label_for 按顺序命中）
+    # host_channels 必须排在 channels 前面，它是 channels 的超集，_label_for 按顺序命中
     ("host_channels", "改了主机首页显示的频道"),
     ("channels", "改了从机的频道"),
     ("restart", "重启了从机"),
@@ -267,7 +267,7 @@ EDGE_ACTION_WORDS = (
 
 
 def _edge_action_label(path):
-    """从 /control/edge/action?... 里尽量认出具体动作（认不出就给通用说法）。"""
+    """从 /control/edge/action?... 里尽量认出具体动作，认不出就给通用说法。"""
     for word, text in EDGE_ACTION_WORDS:
         if word in path:
             return text
@@ -275,28 +275,28 @@ def _edge_action_label(path):
 
 
 def _label_for(method, path, code):
-    """把一次请求翻译成动作描述；不是值得记录的动作就返回 None。
+    """把一次请求翻译成动作描述。不是值得记录的动作就返回 None。
 
-    ⚠️ NEVER_LOG 里的路径**永远不记**：它们是网页自己高频轮询的接口
-    （从机列表每几秒拉一次），记进去会把「操作记录」刷满、把真正的动作挤没。
-    这一类"轮询不是操作"的东西，主机侧的 /control/status、/control/records 早就
-    没登记（靠"不写进 ACTION_RULES"实现），这里把新加的从机列表也明确列出来。
+注意，NEVER_LOG 里的路径永远不记，它们是网页自己高频轮询的接口
+，从机列表每几秒拉一次，记进去会把操作记录刷满，把真正的动作挤没。
+    这一类"轮询不是操作"的东西，主机侧的 /control/status，/control/records 早就
+    没登记，靠"不写进 ACTION_RULES"实现，这里把新加的从机列表也明确列出来。
     """
     if path.split('?')[0] in NEVER_LOG:
         return None
     for want_method, want_path, label in ACTION_RULES:
         if method == want_method and path.startswith(want_path):
             if label is None and want_path == "/login":
-                # 登录成功是 302（跳转），失败是 200（回到登录页并提示）
-                return "登录成功" if code[:1] == "3" else "登录失败（账号或密码不对）"
-            # 从机动作按"具体做了什么"记录（测试连接/查看状态/重命名/重启）
+                # 登录成功是 302，跳转，失败是 200，回到登录页并提示
+                return "登录成功" if code[:1] == "3" else "登录失败，账号或密码不对，"
+            # 从机动作按"具体做了什么"记录，测试连接/查看状态/重命名/重启
             if label == "操作了从机":
                 return _edge_action_label(path)
             return label
     return None
 
 LOG_LINE_RE = re.compile(r'^(\S+) - (\S+) \[([^\]]+)\] "(\S+) (\S+)[^"]*" (\d{3})')
-# 日志行最后一个引号字段是 nginx 记的 $auth_user（见 nginx.conf 的 log_format）
+# 日志行最后一个引号字段是 nginx 记的 $auth_user，见 nginx.conf 的 log_format
 AUTH_USER_RE = re.compile(r'"([^"]*)"\s*$')
 
 
@@ -305,8 +305,8 @@ def _run_text(cmd, timeout=40):
     return out if out else err
 
 
-# 月份表：解析 nginx 时间戳用。不用 datetime.strptime 的 %b，
-# 因为它依赖系统语言（locale 不是英文时会解析失败，折叠就会悄悄失效）。
+# 月份表，解析 nginx 时间戳用。不用 datetime.strptime 的 %b
+# 因为它依赖系统语言，locale 不是英文时会解析失败，折叠就会静默失效。
 MONTHS = {
     'Jan': 1, 'Feb': 2, 'Mar': 3, 'Apr': 4, 'May': 5, 'Jun': 6,
     'Jul': 7, 'Aug': 8, 'Sep': 9, 'Oct': 10, 'Nov': 11, 'Dec': 12,
@@ -314,7 +314,7 @@ MONTHS = {
 
 
 def _parse_nginx_time(ts):
-    """解析 07/Oct/2026:20:59:15 -> datetime；解析不了返回 None。"""
+    """解析 07/Oct/2026:20:59:15 -> datetime。解析不了返回 None。"""
     try:
         day, mon, rest = ts.split('/')
         year, hh, mm, ss = rest.split(':')
@@ -324,18 +324,18 @@ def _parse_nginx_time(ts):
         return None
 
 
-# 折叠窗口（秒）：同一动作 + 同一操作人 + 同一来源 IP，连续出现、且与上一条
-# 间隔不超过这么长时，合成一条并标次数，例如「改动了「原生播放器」入口开关 ×4」。
+# 折叠窗口，秒，同一动作 + 同一操作人 + 同一来源 IP，连续出现，且与上一条
+# 间隔不超过这么长时，合成一条并标次数，例如改动了原生播放器入口开关 ×4。
 # 只影响这一页的显示，nginx 访问日志本身一行都不动。
 FOLD_WINDOW_SECONDS = 60
 
 
 def _fold_records(records):
-    """把连续重复的记录折叠起来（records 已按时间先后排列）。
+    """把连续重复的记录折叠起来，records 已按时间先后排列。
 
-    折叠条件（三个都必须相同）：动作、操作人、来源 IP；并且相邻两条的时间
+    折叠条件，三个都必须相同，动作，操作人，来源 IP。并且相邻两条的时间
     间隔不超过 FOLD_WINDOW_SECONDS。中间夹了别的动作就断开，不会跨条折叠
-    （顺序因此保持原样）。时间显示这一组的第一条，次数记在 count 上。
+，顺序因此保持原样。时间显示这一组的第一条，次数记在 count 上。
     """
     folded = []
     for rec in records:
@@ -359,9 +359,9 @@ def _fold_records(records):
 
 
 def _humanize_nginx(raw_lines):
-    """把 nginx 访问日志翻译成「谁、什么时候、做了什么」。
+    """把 nginx 访问日志翻译成谁，什么时候，做了什么。
 
-    连续重复的同一动作会折叠成一条并标 ×次数（见 _fold_records）。
+    连续重复的同一动作会折叠成一条并标 ×次数，见 _fold_records。
     """
     records = []
     for line in raw_lines:
@@ -374,8 +374,8 @@ def _humanize_nginx(raw_lines):
             continue
         dt = _parse_nginx_time(ts.split(' ')[0])
         t = dt.strftime('%m-%d %H:%M:%S') if dt else ts.split(' ')[0]
-        # 操作人：优先用 nginx 记的 $auth_user（会话登录的用户名）；
-        # 拿不到再退回 basic auth 的 $remote_user；都没有就是未登录。
+        # 操作人，优先用 nginx 记的 $auth_user，会话登录的用户名。
+        # 拿不到再退回 basic auth 的 $remote_user。都没有就是未登录。
         au = AUTH_USER_RE.search(line)
         auth_user = (au.group(1) if au else '').strip()
         if auth_user in ('', '-'):
@@ -398,17 +398,17 @@ def _humanize_nginx(raw_lines):
 def _newest_first(rows):
     """把记录按"最新的在最上面"排列。
 
-    用户 2026-10-08 反馈：原来最新的在最下面，想看刚发生的事得往下滚好几页。
-    这是**展示顺序**，记录本身没动。
+    261008原来最新的在最下面，想看刚发生的事得往下滚好几页。
+    这是展示顺序，记录本身没动。
     """
     return list(reversed(rows))
 
 
 def _limits_text():
-    """把「日志不会无限涨」这件事说清楚，并给出当前占用。"""
+    """把日志不会无限涨这件事说清楚，并给出当前占用。"""
     parts = [
-        "SRS 容器日志上限 20MB×3、nginx 10MB×2（Docker 已限制）",
-        "系统日志上限 100MB（journald）",
+        "SRS 容器日志上限 20MB×3，nginx 10MB×2，Docker 已限制，",
+        "系统日志上限 100MB，journald，",
         "操作记录实时从 nginx 日志筛选，不额外占磁盘",
         "本页单次最多读 %d 行" % LOG_MAX_LINES,
     ]
@@ -420,18 +420,18 @@ def _limits_text():
         "2>/dev/null | tail -1 | cut -f1", timeout=20)
     if out.strip():
         parts.append("容器日志当前占用 " + out.strip())
-    return "；".join(parts)
+    return "。".join(parts)
 
 
 ALERT_LOG = "/opt/live/alert.log"
 
 
 def _alert_log_pairs(limit=500):
-    """读告警活动日志（/opt/live/alert.log），翻译成与操作记录一致的显示行。
+    """读告警活动日志，/opt/live/alert.log，翻译成与操作记录一致的显示行。
 
-    为什么必须有它：自动触发是 systemd 定时器跑的，**不经过 nginx**，
-    只从 nginx 访问日志翻译的「操作记录」根本看不到它；而且用户要求
-    区分"系统自动发 / 网页手动发"、并记下"具体发了什么"。这些只有
+    为什么必须有它，自动触发是 systemd 定时器触发的，不经过 nginx
+    只从 nginx 访问日志翻译的操作记录根本看不到它。并且要
+    区分"系统自动发 / 网页手动发"，并记下"具体发了什么"。这些只有
     alert.py 自己写的 alert.log 里有。返回 [(排序键, 显示行)]。
     """
     import json as _json
@@ -458,11 +458,11 @@ def _alert_log_pairs(limit=500):
             tag, who = "[手动]", (r.get("operator") or "(未登录)")
             kind = "发出告警测试"
         detail = r.get("detail") or ""
-        # 推流开始/结束这类事件（kind=event）直接显示原话，不再加"发现异常："前缀
-        what = ("%s：%s" % (kind, detail)) if kind else detail
+        # 推流开始/结束这类事件，kind=event，直接显示原话，不再加"发现异常，"前缀
+        what = ("%s，%s" % (kind, detail)) if kind else detail
         result = r.get("result") or ""
         if result:
-            what += " → " + result
+            what += "，" + result
         pairs.append((key, "%s  %-15s  %-10s  %s" % (key, tag, who, what)))
     return pairs
 
@@ -477,30 +477,30 @@ def get_logs(source="actions", lines="200"):
 
     if source == "nginx":
         text = _run_text("docker logs --tail %d srs-nginx" % n)
-        title = "nginx 访问日志（原始，含每次轮询）"
+        title = "nginx 访问日志，原始，含每次轮询，"
     elif source == "auth":
         text = _run_text("journalctl -u srs-auth -n %d --no-pager -o short-iso" % n)
         title = "推流鉴权服务日志"
     elif source == "srs":
         text = _run_text("docker logs --tail %d srs" % n)
-        # SRS 自己的时间戳是 UTC（容器设了 TZ 也不管用，实测），必须说明，
+        # SRS 自己的时间戳是 UTC，容器设了 TZ 也不管用，实测，必须说明
         # 否则看日志的人会觉得"时间对不上"。
-        title = "SRS 容器日志（时间戳为 UTC，比北京时间少 8 小时）"
+        title = "SRS 容器日志，时间戳为 UTC，比北京时间少 8 小时，"
     else:
         # 访问日志里绝大多数是轮询，所以多取一些原始行再筛。
-        # 至少取 2000 行，否则只筛出来"没找到管理动作"，看着像坏了。
+        # 至少取 2000 行，否则只筛出来"没找到管理动作"，看着像异常。
         raw_n = min(max(n * 25, 2000), 8000)
         raw = _run_text("docker logs --tail %d srs-nginx" % raw_n).splitlines()
         human = _humanize_nginx(raw)
-        # 再并入"告警活动日志"（系统自动触发 / 网页手动发告警）——它们不经过 nginx
+        # 再并入"告警活动日志"，系统自动触发 / 网页手动发告警，它们不经过 nginx
         pairs = [(h[:14], h) for h in human] + _alert_log_pairs(500)
         pairs.sort(key=lambda p: p[0])
         rows = [line for _, line in pairs][-n:]
-        # 取最近 n 条，然后翻过来 —— 最新的排在最上面
+        # 取最近 n 条，然后翻过来，最新的排在最上面
         human = _newest_first(rows)
         text = "\n".join(human) if human else \
-            "（最近 %d 行 nginx 日志中没有找到管理动作）" % raw_n
-        title = "操作记录（最新在最上面；连续重复的同一动作折叠成一条，标 ×次数；[系统]=自动触发，[手动]=网页点的）"
+            "，最近 %d 行 nginx 日志中没有找到管理动作，" % raw_n
+        title = "操作记录，最新在最上面。连续重复的同一动作折叠成一条，标 ×次数。[系统]=自动触发，[手动]=网页点的，"
 
     return {
         "ok": True,
@@ -513,7 +513,7 @@ def get_logs(source="actions", lines="200"):
 
 
 def set_native_player(enable):
-    """开启 / 隐藏导航页上的「SRS 原生播放器」入口。"""
+    """开启 / 隐藏导航页上的SRS 原生播放器入口。"""
     try:
         if enable:
             with open(NATIVE_FLAG, "w") as f:
@@ -522,23 +522,23 @@ def set_native_player(enable):
         elif os.path.exists(NATIVE_FLAG):
             os.remove(NATIVE_FLAG)
     except Exception as e:
-        return {"ok": False, "message": "设置失败：%s" % e}
+        return {"ok": False, "message": "设置失败，%s" % e}
     return {
         "ok": True,
-        "message": "已显示（访问网站时会多出一个入口）" if enable else "已隐藏",
+        "message": "已显示，访问网站时会多出一个入口，" if enable else "已隐藏",
         "enabled": bool(enable),
     }
 
 
 # ============================================================
-#  录制（DVR）—— 2026-10-10 新增
+#  录制，DVR，261010
 # ============================================================
-# 录制文件由 SRS 以 root 写进 /opt/live/records（宿主机上是 root 属主），
-# 所以「改名 / 删除」必须在**这个以 root 运行的脚本**里做，普通用户删不掉。
-# 命名：SRS 先落成 <流名>.<毫秒时间戳>.flv（录制中带 .tmp 后缀），
-# 结束后由 settle 改成「年-月-日-小时-分钟.flv」——用户要求的命名。
-# 实测（SRS 6.0.193）：dvr 支持 SIGHUP 热加载，**开关录制不会中断直播**；
-# 推流中途打开也能立刻开始录；关掉时 .tmp 会正常收尾成 .flv。
+# 录制文件由 SRS 以 root 写进 /opt/live/records，宿主机上是 root 属主
+# 所以改名 / 删除必须在这个以 root 运行的脚本里做，普通用户删不掉。
+# 命名，SRS 先落成 <流名>.<毫秒时间戳>.flv，录制中带 .tmp 后缀
+# 结束后由 settle 改成年-月-日-小时-分钟.flv，这就是命名规则。
+# 实测，SRS 6.0.193，dvr 支持 SIGHUP 热加载，开关录制不会中断直播。
+# 推流中途打开也能立刻开始录。关掉时 .tmp 会正常收尾成 .flv。
 
 RECORD_DIR = "/opt/live/records"
 SYSTEM_CONF = "/opt/live/system.conf"
@@ -568,15 +568,15 @@ def _read_var(name, default=""):
 
 
 def record_enabled():
-    """录制开关是否打开（读 system.conf 的 DVR_ENABLED）。"""
+    """录制开关是否打开，读 system.conf 的 DVR_ENABLED。"""
     return _read_var("DVR_ENABLED", "off").lower() == "on"
 
 
 def record_auto():
-    """是否开了「自动录制」（读 system.conf 的 DVR_AUTO）。
+    """是否开了自动录制，读 system.conf 的 DVR_AUTO。
 
-    自动录制 = 让 SRS 的 DVR **一直开着**：有流推上来就自动录、流一停自动收尾。
-    这是 SRS 自己的行为，**不需要我们轮询去检测有没有流** —— 也就不会漏掉开场那几秒。
+    自动录制 = 让 SRS 的 DVR 一直开着，有流推上来就自动录，流一停自动收尾。
+    这是 SRS 自己的行为，不需要轮询去检测有没有流，也就不会漏掉开场那几秒。
     """
     return _read_var("DVR_AUTO", "off").lower() == "on"
 
@@ -600,7 +600,7 @@ def _human(n):
 
 
 def _disk_stat(path):
-    """返回 (总, 已用, 可用) 字节；取不到返回 (0,0,0)。"""
+    """返回 (总, 已用, 可用) 字节。取不到返回 (0,0,0)。"""
     try:
         st = os.statvfs(path)
         total = st.f_blocks * st.f_frsize
@@ -634,11 +634,11 @@ def _record_files():
 
 
 def settle_records():
-    """把录完的文件改名成「年-月-日-小时-分钟.flv」。返回改了几个。
+    """把录完的文件改名成年-月-日-小时-分钟.flv。返回改了几个。
 
-    时间取**原文件名里的毫秒时间戳**（那是开录时刻，SRS 起的名字里就带着）；
-    取不到才退回用文件修改时间。正在写的（有同名 .tmp、或 5 秒内还在长）不动。
-    同名时依次加 -2、-3。
+    时间取原文件名里的毫秒时间戳，那是开录时刻，SRS 起的名字里就带着。
+    取不到才退回用文件修改时间。正在写的，有同名 .tmp，或 5 秒内还在长，不动。
+    同名时依次加 -2，-3。
     """
     if not os.path.isdir(RECORD_DIR):
         return 0
@@ -649,7 +649,7 @@ def settle_records():
     pending_bases = set()
     for n in names:
         if n.endswith(".tmp"):
-            # X.flv.tmp -> 去掉 .tmp -> 去掉 .flv -> X（和视频文件的 base 对齐）
+            # X.flv.tmp -> 去掉 .tmp -> 去掉 .flv -> X，和视频文件的 base 对齐
             b, _ = os.path.splitext(n[:-4])
             pending_bases.add(b)
     changed = 0
@@ -689,7 +689,7 @@ def settle_records():
 
 
 def records_list():
-    """给网页用：开关状态 + 文件清单 + 磁盘占用（会把录完的文件顺手改名）。"""
+    """给网页用，开关状态 + 文件清单 + 磁盘占用，会把录完的文件一并改名。"""
     settle_records()
     finished, pending = _record_files()
     base = RECORD_DIR if os.path.isdir(RECORD_DIR) else "/opt/live"
@@ -700,8 +700,8 @@ def records_list():
         "ok": True,
         "enabled": record_enabled(),
         "auto": record_auto(),
-        # "真的正在往盘里写"= 有 .tmp 文件。开关开着不等于在录：
-        # 自动录制开着但没人推流时，SRS 是待命状态，**不该显示成"正在录制"**。
+        # "真的正在往盘里写"= 有 .tmp 文件。开关开着不等于在录
+        # 自动录制开着但没人推流时，SRS 是待命状态，不该显示成"正在录制"。
         "recording": len(pending) > 0,
         "dir": RECORD_DIR,
         "files": finished,
@@ -717,7 +717,7 @@ def records_list():
 
 
 def records_delete(name):
-    """删除一个录制文件（只允许 RECORD_DIR 下的视频文件）。"""
+    """删除一个录制文件，只允许 RECORD_DIR 下的视频文件。"""
     name = os.path.basename(str(name or "").strip())
     if not name or "/" in name or "\\" in name:
         return {"ok": False, "message": "文件名不合法"}
@@ -727,25 +727,25 @@ def records_delete(name):
     if os.path.dirname(os.path.abspath(path)) != os.path.abspath(RECORD_DIR):
         return {"ok": False, "message": "不允许的路径"}
     if not os.path.isfile(path):
-        return {"ok": False, "message": "文件不存在（可能已被删除）"}
+        return {"ok": False, "message": "文件不存在，可能已被删除，"}
     try:
         os.remove(path)
     except Exception as e:
-        return {"ok": False, "message": "删除失败：%s" % e}
+        return {"ok": False, "message": "删除失败，%s" % e}
     return {"ok": True, "message": "已删除 %s" % name}
 
 
 def _set_dvr(enabled, auto=None):
-    """把 DVR_ENABLED（必要时还有 DVR_AUTO）写进 system.conf → 重生成 srs.conf → SRS 热加载。
+    """把 DVR_ENABLED，必要时还有 DVR_AUTO，写进 system.conf，重生成 srs.conf，SRS 热加载。
 
-    全程**不重启 SRS、不断直播**（实测 "reload dvr success"）。失败会**回滚**。
+    全程不重启 SRS，不断直播，实测 "reload dvr success"。失败会回滚。
     返回 (ok, 说明)。
     """
     try:
         with open(SYSTEM_CONF, "r", encoding="utf-8") as fh:
             text = fh.read()
     except Exception as e:
-        return False, "读不到参数文件：%s" % e
+        return False, "读不到参数文件，%s" % e
     if "DVR_ENABLED=" not in text:
         return False, "参数文件里没有 DVR_ENABLED，请先在开发机上重新部署一次"
 
@@ -755,8 +755,8 @@ def _set_dvr(enabled, auto=None):
         if "DVR_AUTO=" in new:
             new = re.sub(r"(?m)^DVR_AUTO=.*$", "DVR_AUTO=%s" % want_auto, new)
         else:
-            # 老参数文件没有这一项：插到 [VARS] 段的末尾（不能append到文件尾，
-            # 那样会落到 [FILES] 后面，读参数的函数就看不到它了）
+            # 老参数文件没有这一项，插到 [VARS] 段的末尾，不能append到文件尾
+            # 那样会落到 [FILES] 后面，读参数的函数就看不到它了
             lines = new.splitlines()
             out, done = [], False
             for i, ln in enumerate(lines):
@@ -772,10 +772,10 @@ def _set_dvr(enabled, auto=None):
         try:
             _write_system_conf(new)
         except Exception as e:
-            return False, "写参数文件失败：%s" % e
+            return False, "写参数文件失败，%s" % e
 
-    # 必须用 --inplace：srs.conf 是"单个文件"挂载进容器的，用默认的
-    # "写临时文件再改名"会换掉 inode，容器里还读旧内容（实测踩过）。
+    # 必须用 --inplace，srs.conf 是"单个文件"挂载进容器的，用默认的
+    # "写临时文件再改名"会换掉 inode，容器里还读旧内容，实测遇到。
     rc, out, err = run("python3 %s --write --inplace" % APPLY_PY, timeout=120)
     if rc != 0:
         try:
@@ -783,7 +783,7 @@ def _set_dvr(enabled, auto=None):
             run("python3 %s --write" % APPLY_PY, timeout=120)
         except Exception:
             pass
-        return False, "重新生成配置失败（已回滚）：%s" % ((out or err or "")[-300:])
+        return False, "重新生成配置失败，已回滚，%s" % ((out or err or "")[-300:])
 
     try:
         os.makedirs(RECORD_DIR, exist_ok=True)
@@ -798,37 +798,37 @@ def _set_dvr(enabled, auto=None):
             run("docker exec srs kill -HUP 1", timeout=30)
         except Exception:
             pass
-        return False, "SRS 热加载失败（已回滚）：%s" % ((out2 or err2 or "")[-200:])
+        return False, "SRS 热加载失败，已回滚，%s" % ((out2 or err2 or "")[-200:])
     return True, ""
 
 
 def records_toggle(on):
-    """手动开 / 关录制。自动录制开着的时候不接受手动控制（先在界面上关掉自动）。"""
+    """手动开 / 关录制。自动录制开着的时候不接受手动控制，先在界面上关掉自动。"""
     on = bool(on)
     if record_auto():
         return {"ok": False,
-                "message": "当前是【自动录制】（有流就录、流停就停）。要手动控制，请先取消勾选自动录制。"}
+                "message": "当前为自动录制模式，有流即录制，流停即停止。如需手动控制，请先取消勾选自动录制。"}
     ok, msg = _set_dvr(on, None)
     if not ok:
         return {"ok": False, "message": msg}
     return {"ok": True, "enabled": on, "auto": False,
-            "message": "已开始录制（SRS 已热加载，未中断直播）" if on
-                       else "已停止录制（SRS 已热加载，未中断直播）"}
+            "message": "已开始录制，SRS 已热加载，未中断直播，" if on
+                       else "已停止录制，SRS 已热加载，未中断直播，"}
 
 
 def records_auto(on):
-    """开 / 关【自动录制】。
+    """开 / 关自动录制。
 
-    打开 = 让 SRS 的 DVR **一直开着**：有流推上来就自动录，推流一停 SRS 自动收尾，
-    **不需要我们轮询检测**（也就不会漏掉开场那几秒）。关掉时顺带停止录制。
+    打开 = 让 SRS 的 DVR 一直开着，有流推上来就自动录，推流一停 SRS 自动收尾
+    不需要轮询检测，也就不会漏掉开场那几秒。关掉时顺带停止录制。
     """
     on = bool(on)
     ok, msg = _set_dvr(on, on)
     if not ok:
         return {"ok": False, "message": msg}
     return {"ok": True, "enabled": on, "auto": on,
-            "message": "已开启自动录制：有流就自动录、流停自动收尾" if on
-                       else "已关闭自动录制（录制也停了）"}
+            "message": "已开启自动录制，有流时自动录制，流停时自动结束" if on
+                       else "已关闭自动录制，录制也停了，"}
 
 
 # The SRS image our compose file uses. The official console and players live
@@ -886,7 +886,7 @@ def console_install():
     result = {"ok": False, "message": "", "console": 0, "players": 0, "kept": []}
 
     if not os.path.isdir(web):
-        result["message"] = "找不到网页目录 %s" % web
+        result["message"] = "未找到网页目录 %s" % web
         return result
 
     tmp = tempfile.mkdtemp(prefix="console-install-")
@@ -899,7 +899,7 @@ def console_install():
             "docker run -d --name %s --entrypoint sleep %s infinity"
             % (name, SRS_IMAGE), timeout=180)
         if rc != 0:
-            result["message"] = "起临时容器失败：%s" % (err.strip() or out.strip())
+            result["message"] = "起临时容器失败，%s" % (err.strip() or out.strip())
             return result
 
         # 2) save our own pages, then copy the official tree in
@@ -921,7 +921,7 @@ def console_install():
                 "docker cp %s:/usr/local/srs/objs/nginx/html/%s/. %s/"
                 % (name, sub, dst), timeout=300)
             if rc != 0:
-                result["message"] = "拷贝 %s 失败：%s" % (sub, err.strip() or out.strip())
+                result["message"] = "复制 %s 失败，%s" % (sub, err.strip() or out.strip())
                 return result
 
         # 3) put our own pages back
@@ -943,12 +943,12 @@ def console_install():
 
     result["ok"] = result["console"] > 0 and result["players"] > 0
     if result["ok"]:
-        result["message"] = ("官方控制台与播放器已装好：console %d 个文件、players %d 个文件%s"
+        result["message"] = ("官方控制台与播放器安装完成，console %d 个文件，players %d 个文件%s"
                              % (result["console"], result["players"],
-                                ("（保留了我们自己的 %s）" % "、".join(result["kept"]))
+                                ("，保留了原有的 %s，" % "，".join(result["kept"]))
                                 if result["kept"] else ""))
     else:
-        result["message"] = result["message"] or "拷贝完了但没看到文件，请检查容器"
+        result["message"] = result["message"] or "复制完成但未找到文件，请检查容器"
     return result
 
 
@@ -961,11 +961,11 @@ def _uid_of(user):
 
 
 def user_session_env(user):
-    """(env 前缀, 是否本机桌面已登录) —— 给 gsettings / grdctl 用。
+    """(env 前缀, 是否本机桌面已登录)，给 gsettings / grdctl 用。
 
-    为什么需要：RDP 共享的是"本机那个已登录的桌面"，锁屏或息屏会让会话起不来
-    （2026-10-08 实测：黑屏后自己断开，日志 `Session creation inhibited`）。
-    所以要把设置写进那个桌面用户的 dconf —— 必须带上它自己的 D-Bus 地址。
+    为什么需要，RDP 共享的是"本机那个已登录的桌面"，锁屏或息屏会让会话无法启动
+    261008实测，黑屏后自己断开，日志 `Session creation inhibited`。
+    所以要把设置写进那个桌面用户的 dconf，必须带上它自己的 D-Bus 地址。
     """
     uid = _uid_of(user)
     if uid is None:
@@ -987,10 +987,10 @@ def user_session_env(user):
 
 
 def _rdp_gsettings(user, env):
-    """把"永不息屏、永不锁屏"写进那个桌面用户的设置。
+    """把"永不息屏，永不锁屏"写进那个桌面用户的设置。
 
-    用户要的就是这个：**不让它息屏**，于是随时能 RDP 连进来（2026-10-12 明确要求）。
-    三条设置对应的就是 2026-10-08 实测出来的修法。
+    目的就是这个，不让它息屏，于是随时能 RDP 连进来 261012明确要求。
+    三条设置对应的就是 261008实测，出来的修法。
     """
     done = []
     for schema, key, val in (("org.gnome.desktop.session", "idle-delay", "0"),
@@ -1000,44 +1000,44 @@ def _rdp_gsettings(user, env):
                              % (user, env, schema, key, val), timeout=30)
         if rc == 0:
             done.append("%s %s" % (key, val))
-    # 顺便把已经锁上的会话解开（锁着的话 RDP 一样起不来）
+    # 顺便把已经锁上的会话解开，锁着的话 RDP 一样无法启动
     run("loginctl unlock-sessions", timeout=30)
     return done
 
 
 def rdp_enable(password=None):
-    """打开 Ubuntu 自带远程桌面（RDP），并关掉息屏/锁屏。
+    """打开 Ubuntu 自带远程桌面，RDP，并关掉息屏/锁屏。
 
-    为什么关息屏：这台机器用的是"共享本机桌面"模式，**本机一锁屏/息屏，远程会话就起不来**
-    （2026-10-08 实测：mstsc 能连、窗口黑的、马上断开，日志 `Session creation inhibited`）。
-    所以"不让它息屏"就是让 RDP 随时可用的前提 —— 用户 2026-10-12 明确要求把这条写进脚本。
+    为什么关息屏，这台机器用的是"共享本机桌面"模式，本机一锁屏/息屏，远程会话就无法启动
+    261008实测，mstsc 能连，窗口黑的，马上断开，日志 `Session creation inhibited`。
+    所以"不让它息屏"就是让 RDP 随时可用的前提，261012明确要求把这条写进脚本。
 
-    不需要装任何第三方软件：Ubuntu 自带 gnome-remote-desktop（grdctl）。
+    不需要装任何第三方软件，Ubuntu 自带 gnome-remote-desktop，grdctl。
     """
     result = {"ok": False, "message": "", "steps": [], "port": 3389,
               "port_listening": False, "user": "", "password": ""}
 
     if not shutil_which("grdctl"):
-        result["message"] = ("这台机器没有 grdctl（没装 gnome-remote-desktop，通常是没有图形桌面）。"
-                             "远程桌面跳过 —— 不影响直播。")
+        result["message"] = ("这台机器没有 grdctl，没装 gnome-remote-desktop，通常是没有图形桌面。"
+                             "远程桌面跳过，不影响直播。")
         return result
 
     user, _group = run_owner()
     env, logged_in = user_session_env(user)
     result["user"] = user
     if not env:
-        result["message"] = "取不到用户 %s 的运行时目录，无法配置远程桌面。" % user
+        result["message"] = "无法获取用户 %s 的运行时目录，远程桌面配置失败。" % user
         return result
 
-    # 1) TLS 证书：命令行开的 grdctl **不会**自己生成，缺证书它会拒绝监听端口
-    #    （日志："RDP TLS certificate and key not yet configured properly"）
+    # 1) TLS 证书，命令行开的 grdctl 不会自己生成，缺证书它会拒绝监听端口
+    #日志，"RDP TLS certificate and key not yet configured properly"
     #
-    # ⚠️ 两个 2026-10-12 实测出来的细节，都不能省：
-    #    a) 私钥必须是**传统 RSA 格式**（`-----BEGIN RSA PRIVATE KEY-----`）。
-    #       openssl 3 默认给的是 PKCS#8（`BEGIN PRIVATE KEY`），FreeRDP 直接判
-    #       "certificate is invalid"（BIO_new failed），于是端口死活不监听。
-    #    b) 生成完还必须 `grdctl rdp set-tls-cert / set-tls-key` 把路径告诉它，
-    #       光把文件放对目录是不够的（dconf 里 tls-cert/tls-key 默认是空串）。
+    #注意，两个 261012实测，出来的细节，都不能省
+    #    a) 私钥必须是传统 RSA 格式，`-----BEGIN RSA PRIVATE KEY-----`。
+    #       openssl 3 默认给的是 PKCS#8，`BEGIN PRIVATE KEY`，FreeRDP 直接判
+    #       "certificate is invalid"，BIO_new failed，于是端口死活不监听。
+    #    b) 生成完还必须 `grdctl rdp set-tls-cert / set-tls-key` 把路径告诉它
+    #       光把文件放对目录是不够的，dconf 里 tls-cert/tls-key 默认是空串。
     home = os.path.expanduser("~%s" % user) if user != "root" else "/root"
     certdir = os.path.join(home, ".local", "share", "gnome-remote-desktop")
     cert = os.path.join(certdir, "rdp-tls.crt")
@@ -1054,56 +1054,56 @@ def rdp_enable(password=None):
         run("rm -f %s %s" % (cert, key), timeout=30)
         rc, _out, err = run("openssl genrsa -traditional -out %s 2048" % key, timeout=120)
         if rc != 0:
-            result["message"] = "生成私钥失败：%s" % (err.strip() or "openssl 报错")
+            result["message"] = "生成私钥失败，%s" % (err.strip() or "openssl 报错")
             return result
         rc, _out, err = run("openssl req -x509 -new -key %s -days 3650 -out %s -subj /CN=%s"
                             % (key, cert, user), timeout=120)
         if rc != 0:
-            result["message"] = "生成证书失败：%s" % (err.strip() or "openssl 报错")
+            result["message"] = "生成证书失败，%s" % (err.strip() or "openssl 报错")
             return result
         run("chown %s:%s %s %s" % (user, user, cert, key), timeout=30)
         run("chmod 600 %s" % key, timeout=30)
         run("chmod 644 %s" % cert, timeout=30)
-        result["steps"].append("生成了自签名证书（传统 RSA 格式）")
+        result["steps"].append("生成了自签名证书，传统 RSA 格式，")
     else:
         result["steps"].append("证书已存在且格式正确")
 
-    # 把证书/私钥路径告诉 GRD（这一步不做，它就不监听端口）
+    # 把证书/私钥路径告诉 GRD，这一步不做，它就不监听端口
     for sub, path in (("set-tls-cert", cert), ("set-tls-key", key)):
         rc, _out, err = run("runuser -u %s -- %s grdctl rdp %s %s"
                             % (user, env, sub, path), timeout=60)
         if rc != 0:
-            result["message"] = "%s 失败：%s" % (sub, err.strip() or "grdctl 报错")
+            result["message"] = "%s 失败，%s" % (sub, err.strip() or "grdctl 报错")
             return result
 
-    # 2) 关息屏 / 关锁屏（这是用户要的重点）
+    # 2) 关息屏 / 关锁屏，这是重点
     done = _rdp_gsettings(user, env)
     if done:
-        result["steps"].append("已设置：" + "、".join(done))
+        result["steps"].append("已设置，" + "，".join(done))
     else:
-        result["steps"].append("息屏/锁屏设置没写进去（桌面没登录或不是 GNOME）")
+        result["steps"].append("息屏/锁屏设置没写进去，桌面没登录或不是 GNOME，")
 
     # 3) 设凭据 + 打开 RDP
     pwd = password or _random_password()
     rc, _out, err = run("runuser -u %s -- %s grdctl rdp set-credentials '%s' '%s'"
                         % (user, env, user, pwd.replace("'", "")), timeout=60)
     if rc != 0:
-        result["message"] = "设置远程桌面账号失败：%s" % (err.strip() or "grdctl 报错")
+        result["message"] = "设置远程桌面账号失败，%s" % (err.strip() or "grdctl 报错")
         return result
     result["password"] = pwd
     result["steps"].append("账号 %s 的密码已设置" % user)
 
     rc, _out, err = run("runuser -u %s -- %s grdctl rdp enable" % (user, env), timeout=60)
     if rc != 0:
-        result["message"] = "打开远程桌面失败：%s" % (err.strip() or "grdctl 报错")
+        result["message"] = "打开远程桌面失败，%s" % (err.strip() or "grdctl 报错")
         return result
     result["steps"].append("RDP 已打开")
 
-    # 改完证书/凭据要让服务重新起一次才会监听（实测：只 enable 不重启，端口不会起来）
+    # 改完证书/凭据要让服务重新起一次才会监听，实测，只 enable 不重启，端口不会起来
     run("runuser -u %s -- %s systemctl --user restart gnome-remote-desktop.service"
         % (user, env), timeout=90)
 
-    # 4) 确认端口真在听（"打开了"不等于"在听" —— 缺证书/格式不对那次就是打开了但没在听）
+    # 4) 确认端口真在听，"打开了"不等于"在听"，缺证书/格式不对那次就是打开了但没在听
     for _ in range(10):
         time.sleep(1)
         rc, out, _err = run("ss -lntH 2>/dev/null | grep -c ':3389'", timeout=20)
@@ -1112,18 +1112,18 @@ def rdp_enable(password=None):
             break
     result["ok"] = True
     if result["port_listening"]:
-        result["message"] = ("远程桌面已打开（3389 在听）、息屏与锁屏已关闭。"
+        result["message"] = ("远程桌面已打开，3389 在听，息屏与锁屏已关闭。"
                              "Windows 上用 mstsc 连 %s:3389，账号 %s，密码 %s"
                              % (run("hostname -I 2>/dev/null | awk '{print $1}'")[1].strip()
                                 or "本机IP", user, pwd))
     else:
-        result["message"] = ("远程桌面已打开，但 3389 还没在听 —— 看日志："
+        result["message"] = ("远程桌面已打开，但 3389 还没在听，看日志，"
                              "journalctl --user -u gnome-remote-desktop -n 30")
     return result
 
 
 def _random_password():
-    """给 RDP 生成一个不难念的密码（有大小写和数字，避开易混字符）。"""
+    """给 RDP 生成一个不难念的密码，有大小写和数字，避开易混字符。"""
     import secrets
     alphabet = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
     return "".join(secrets.choice(alphabet) for _ in range(12))
@@ -1201,7 +1201,7 @@ def main():
         return 0 if result.get("ok") else 1
 
     if ACTION == "rdp-enable":
-        # 可选参数：service-control.py rdp-enable [密码]
+        # 可选参数，service-control.py rdp-enable [密码]
         result = rdp_enable(sys.argv[2] if len(sys.argv) > 2 else None)
         print(json.dumps(result, ensure_ascii=False))
         return 0 if result.get("ok") else 1

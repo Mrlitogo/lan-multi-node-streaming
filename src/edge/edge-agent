@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""直播系统从机（边缘节点）—— 给主机网页调用的小服务（edge agent）
+"""直播系统从机，边缘节点，给主机网页调用的小服务，edge agent
 
-它只做这几件事，别的什么都不干：
-    GET  /ping               连通性探测（主人网页上的「测试连接」）
-    GET  /status             本机状态：线路号/名字/容器/流/观众（「查看状态」）
-    GET  /viewers            本机当前观看者列表（真实 IP，供主机合并；2026-10-15 新增）
-    POST /rename             改名字/线路号（主人网页上的「重命名」）
-    POST /restart            重启从机的容器（主人网页上的「重启服务」）
+它只做这几件事，别的什么都不干
+    GET  /ping               连通性探测，主人网页上的测试连接
+    GET  /status             本机状态，线路号/名字/容器/流/观众，查看状态
+    GET  /viewers            本机当前观看者列表，真实 IP，供主机合并。261015
+    POST /rename             改名字/线路号，主人网页上的重命名
+    POST /restart            重启从机的容器，主人网页上的重启服务
 
-为什么要有它：**浏览器不能 SSH**。主机网页上那几个按钮要能"叫得动"从机，
+为什么要有它，浏览器不能 SSH。主机网页上那几个按钮要能"叫得动"从机
 从机就必须有一个能被调用的东西。就这么简单。
 
-安全：所有请求都要带共享令牌（edge.conf 里的 AGENT_TOKEN）。
+安全，所有请求都要带共享令牌，edge.conf 里的 AGENT_TOKEN。
       令牌由部署时自动生成，主机侧保存一份。没有令牌一律 403。
 
-只用标准库：从机上不需要装任何 Python 包。
-运行：systemd 服务 live-edge-agent（见 edge-agent.service）
+只用标准库，从机上不需要装任何 Python 包。
+运行，systemd 服务 live-edge-agent，见 edge-agent.service
 """
 
 import json
@@ -28,7 +28,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-# 只允许这几个来源（同网段），减少暴露面
+# 只允许这几个来源，同网段，减少暴露面
 ALLOW_PREFIXES = ("192.168.", "10.", "192.168.1.", "172.17.", "172.18.", "172.19.",
                   "172.2", "172.30.", "172.31.", "127.0.0.1", "::1")
 
@@ -52,7 +52,7 @@ def conf_get(key, default=""):
 
 
 def sh(cmd, timeout=20):
-    """跑一条命令，返回 (returncode, stdout)。"""
+    """运行一条命令，返回 (returncode, stdout)。"""
     try:
         p = subprocess.run(cmd, shell=True, capture_output=True, timeout=timeout)
         return p.returncode, p.stdout.decode("utf-8", "replace").strip()
@@ -61,7 +61,7 @@ def sh(cmd, timeout=20):
 
 
 def http_get(url, timeout=4):
-    """不依赖第三方库的极简 GET（只用 urllib）。"""
+    """不依赖第三方库的极简 GET，只用 urllib。"""
     import urllib.request
     try:
         with urllib.request.urlopen(url, timeout=timeout) as resp:
@@ -82,7 +82,7 @@ def containers():
 
 
 def stream_info():
-    """从本机 SRS 的 API 读：有没有流、几路、几个观众。"""
+    """从本机 SRS 的 API 读，有没有流，几路，几个观众。"""
     raw = http_get(SRS_API + "/streams/")
     info = {"streams": 0, "names": [], "publishers": 0, "viewers": 0, "kbps": 0}
     try:
@@ -98,8 +98,8 @@ def stream_info():
         kbps = (s.get("kbps") or {}).get("recv_30s")
         if isinstance(kbps, (int, float)) and kbps > info["kbps"]:
             info["kbps"] = int(kbps)
-    # 观众数 + 出口速率：从 clients 里数"播放类"连接
-    # （2026-10-26 新增 out_kbps：从机发给观众的实时码率，供主机汇总"总吞吐"用）
+    # 观众数 + 出口速率，从 clients 里数"播放类"连接
+    # 261026out_kbps，从机发给观众的实时码率，供主机汇总"总吞吐"用
     craw = http_get(SRS_API + "/clients/?count=999")
     info.setdefault("out_kbps", 0)
     try:
@@ -124,10 +124,10 @@ def my_ip():
 
 
 def my_name():
-    """这台的显示名（用户 2026-10-17：认机器靠 IP + 自定义名字，线路号不是必须）。
+    """这台的显示名 261017认机器靠 IP + 自定义名字，线路号不是必须。
 
-    配置里没填名字时给一个自动的「从机-<IP最后一段>」——
-    之后用户可以在主机网页上改成"区域节点""区域B"之类的，主机那边会记住网页上改过的名字。
+    配置里没填名字时给一个自动的从机-<IP最后一段>
+    之后用户可以在主机网页上改成"区域节点""区域B"之类的，主机该处会记住网页上改过的名字。
     """
     name = conf_get("NAME", "").strip()
     if name:
@@ -138,30 +138,30 @@ def my_name():
 
 
 # ============================================================
-#  观众统计采集（2026-10-13 新增：从机的观众要算进主机）
+#  观众统计采集 261013从机的观众要算进主机
 #
-#  为什么在 agent 里做：从机没有 stats.py（那是主机的东西），而 agent 本来就常驻，
-#  让它每 30 秒看一眼本机的 SRS 就够了。
-#  口径要和主机尽量一致：peak_viewers / samples / devices（ip + 首次/最后 + 次数）。
+#  为什么在 agent 里做，从机没有 stats.py，那是主机的东西，而 agent 本来就常驻
+#  让它每 30 秒检查本机的 SRS 就够了。
+#  口径要和主机尽量一致，peak_viewers / samples / devices，ip + 首次/最后 + 次数。
 # ============================================================
 
-# ⚠️ 2026-10-15 修的一个真 bug：这一场以前**永远不收尾**。
-#    原逻辑只在"流名变了"时才清空 _view_state，于是只要流名一直是 livestream，
-#    从机从 2026-10-13 14:45 那次测试起的**每一轮上报都在覆盖同一条记录**：
-#    start 永远停在 2026-10-13 14:45:53，samples/hits 一直涨到 114。
-#    主机侧是拿 start 和"主机自己当前这一场"对齐的（容差 10 分钟），
-#    对不上就把从机的观众丢掉 —— 于是从机的观众在主机「观看统计」里永远不出现。
+#注意，261015修，的一个真 bug，这一场以前永远不收尾。
+#    原逻辑只在"流名变了"时才清空 _view_state，于是只要流名一直是 livestream
+#    从机从 26101314:45 那次测试起的每一轮上报都在覆盖同一条记录
+#    start 永远停在 26101314:45:53，samples/hits 持续增长到 114。
+#    主机侧是拿 start 和"主机自己当前这一场"对齐的，容差 10 分钟
+#    对不上就把从机的观众丢弃，于是从机的观众在主机观看统计里永远不出现。
 #
-#    下面的 SESSION_END_SEC 就是"多久没人看就把这一场收尾"：
-#    采样是 30 秒一次（stats_loop），中间断一下/播放器重连几秒都很正常，
-#    所以看到 0 个人**不能立刻**清零。取 5 分钟是拿"两次采样都没人也不该误杀"
-#    和"上一场别拖太久导致和主机这一场错位"折中的结果：
-#      - 5 分钟 = 10 次采样都看到 0 个人，正常重连/切码率绝不会这么久；
+#    下面的 SESSION_END_SEC 就是"多久没人看就把这一场收尾"
+#    采样是 30 秒一次，stats_loop，中间断一下/播放器重连几秒都很正常
+#    所以看到 0 个人不能立刻清零。取 5 分钟是拿"两次采样都没人也不该误杀"
+#    和"上一场别拖太久导致和主机这一场错位"折中的结果
+#      - 5 分钟 = 10 次采样都看到 0 个人，正常重连/切码率绝不会这么久。
 #      - 主机的对齐容差是 10 分钟，5 分钟收尾能保证新一场的 start 落在容差内。
-SESSION_END_SEC = 300        # 没人看超过这个秒数 → 这一场收尾，下一场重新计时
-# 实测这个"收尾"行为时不必真等 5 分钟：EDGE_SESSION_END_SEC 环境变量可以临时覆盖它，
-# 例如 `EDGE_SESSION_END_SEC=45` 起一个测试实例验证收尾。生产 systemd 不设这个变量，
-# 所以线上恒定是上面的 300（5 分钟）。
+SESSION_END_SEC = 300        # 没人看超过这个秒数，这一场收尾，下一场重新计时
+# 实测这个"收尾"行为时不必真等 5 分钟，EDGE_SESSION_END_SEC 环境变量可以临时覆盖它
+# 例如 `EDGE_SESSION_END_SEC=45` 起一个测试实例验证收尾。生产 systemd 不设这个变量
+# 所以线上恒定是上面的 300，5 分钟。
 try:
     SESSION_END_SEC = int(os.environ.get("EDGE_SESSION_END_SEC") or SESSION_END_SEC)
 except Exception:
@@ -169,7 +169,7 @@ except Exception:
 
 _view_lock = threading.Lock()
 _view_state = {
-    "session_key": "",       # 当前场次的钥匙（流名 + 本机首见时间）
+    "session_key": "",       # 当前场次的钥匙，流名 + 本机首见时间
     "stream": "",
     "start_unix": 0.0,
     "start": "",
@@ -178,19 +178,19 @@ _view_state = {
     "viewers_sum": 0,
     "devices": {},           # ip -> {"first":..,"last":..,"hits":..}
     "last_push": 0.0,
-    "last_seen": 0.0,        # 最后一次"看到有人看"的 unix 秒（用来判断该不该收尾）
+    "last_seen": 0.0,        # 最后一次"看到有人看"的 unix 秒，用来判断该不该收尾
 }
 
 
 def _play_clients():
     """本机正在观看的客户端。返回 [(ip, stream_name), ...]
 
-    ⚠️ 2026-10-13 实测踩到的坑：SRS 里 HTTP-FLV 观看的客户端类型是 **`flv-play`**，
-    不是 `play`（`play` 是 RTMP 拉流，从机回源那一条就是它）。
-    一开始按 `type=="play"` 筛，结果**永远是 0 个观众**。
-    所以这里用"类型里带 play 且不是 rtmp-play"来认"真人观看"：
-      flv-play / hls-play / http-flv 这类是浏览器在看；
-      rtmp-play 是**本机去主机回源**（不是人）。
+注意，261013遇到的问题，SRS 里 HTTP-FLV 观看的客户端类型是 `flv-play`
+    不是 `play`，`play` 是 RTMP 拉流，从机回源那一条就是它。
+    一开始按 `type=="play"` 筛，结果永远是 0 个观众。
+    所以这里用"类型里带 play 且不是 rtmp-play"来认"真人观看"
+      flv-play / hls-play / http-flv 这类是浏览器在看。
+      rtmp-play 是本机去主机回源，不是人。
     """
     raw = http_get(SRS_API + "/clients/?count=999")
     out = []
@@ -209,12 +209,12 @@ def _play_clients():
         if not name:
             stream = c.get("stream")
             if isinstance(stream, dict):
-                # 观看端的 stream 一般是 SRS 的内部 id（vid-xxxx），拿不到流名，
-                # 这时退回"本机当前在播的流名"（单流场景下就是它）
+                # 观看端的 stream 一般是 SRS 的内部 id，vid-xxxx，拿不到流名
+                # 这时退回"本机当前在播的流名"，单流场景下就是它
                 name = stream.get("name") or ""
         out.append((c.get("ip") or "", name))
     if out and not all(n for _ip, n in out):
-        # 补一次流名：拿本机 streams 里那一路
+        # 补一次流名，拿本机 streams 里那一路
         fallback = ""
         try:
             sd = json.loads(http_get(SRS_API + "/streams/"))
@@ -229,48 +229,48 @@ def _play_clients():
 
 
 # ============================================================
-#  真实观众 IP 采集（2026-10-15 新增，给 GET /viewers 用）
+#  真实观众 IP 采集 261015给 GET /viewers 用
 #
-#  为什么需要：观众访问的是从机 nginx 的 :8888，由 nginx 反代到本机 SRS。
-#  所以 SRS 里观众的 ip 字段**永远是 127.0.0.1**（实测给 SRS 带 X-Real-IP 也不认）。
+#  为什么需要，观众访问的是从机 nginx 的 :8888，由 nginx 反代到本机 SRS。
+#  所以 SRS 里观众的 ip 字段永远是 127.0.0.1，实测给 SRS 带 X-Real-IP 也不认。
 #  真实客户端地址只在 nginx 访问日志的 $remote_addr 里，只能去日志里捞。
 #
-#  ⚠️ 2026-10-15 在从机上实测到的两个关键事实（决定了下面对日志的命令和时间窗）：
+#注意，261015在从机上实测到的两个关键事实，决定了下面对日志的命令和时间窗
 #
-#  1) **不能用 `docker exec srs-edge-nginx tail -n 2000 /var/log/nginx/access.log`**：
-#     容器里 access.log 是软链到 /dev/stdout 的（`access.log -> /dev/stdout`），
-#     `tail` 在管道/FIFO 上永远等不到 EOF —— 实测 `docker exec ... tail -n 5` 卡死不返回
-#     （套 `timeout 8` 也是 rc=124 超时）。日志实际由 docker 的 json-file 驱动收集，
-#     所以要用 `docker logs --tail N`。实测：
-#         docker logs --tail 2000 srs-edge-nginx        ← 0.3s 左右返回，正常
-#     agent 以 edge1 身份跑（systemd unit 里没有 User=，但进程属主是 edge1），
-#     而 edge1 在 docker 组里，所以 `docker logs` 不需要 sudo，实测可跑通。
+#  1) 不能用 `docker exec srs-edge-nginx tail -n 2000 /var/log/nginx/access.log`
+#     容器里 access.log 是软链到 /dev/stdout 的，`access.log -> /dev/stdout`
+#     `tail` 在管道/FIFO 上永远等不到 EOF，实测 `docker exec ... tail -n 5` 阻塞不返回
+#套 `timeout 8` 也是 rc=124 超时。日志实际由 docker 的 json-file 驱动收集
+#     所以要用 `docker logs --tail N`。实测
+#         docker logs --tail 2000 srs-edge-nginx         0.3s 左右返回，正常
+#     agent 以 edge1 身份运行，systemd unit 里没有 User=，但进程属主是 edge1
+#     而 edge1 在 docker 组里，所以 `docker logs` 不需要 sudo，实测可运行通。
 #
-#  2) **nginx 是在"连接结束"时才写这条访问日志，不是请求一开始就写。**
-#     实测标定：在主机 192.168.1.6 上 `timeout 8 curl .../live/livestream.flv`，
-#     10:17:20 发出请求 → 日志里直到 10:17:28 才出现这一条
-#     （`192.168.1.6 - - [15/Oct/2026:10:17:28 +0800] "GET /live/livestream.flv" 200 9064900`），
-#     字节数 9064900 ≈ 8 秒的量。也就是说日志行的时间戳 ≈ **本次观看停止的时刻**，
-#     而 FLV 长连接一次能拉几十分钟（SRS 里 alive 实测有 1792 秒的）。
-#     结论：**正在看的人在他的连接断开之前根本不会出现在日志里**。
-#     所以下面这套日志推断只能覆盖"最近 T 秒内结束过一次观看"的地址，
-#     对活着的长连接是无能为力的 —— 这一点必须如实告诉调用方（见 ip_source 注释）。
+#  2) nginx 是在"连接结束"时才写这条访问日志，不是请求一开始就写。
+#     实测标定，在主机 192.168.1.6 上 `timeout 8 curl .../live/livestream.flv`
+#     10:17:20 发出请求，日志里直到 10:17:28 才出现这一条
+#`192.168.1.6 - - [15/Oct/2026:10:17:28 +0800] "GET /live/livestream.flv" 200 9064900`
+#     字节数 9064900 约 8 秒的量。也就是说日志行的时间戳 约 本次观看停止的时刻
+#     而 FLV 长连接一次能拉几十分钟，SRS 里 alive 实测有 1792 秒的。
+#     结论，正在看的人在他的连接断开之前根本不会出现在日志里。
+#     所以下面这套日志推断只能覆盖"最近 T 秒内结束过一次观看"的地址
+#     对活着的长连接是无能为力的，这一点必须如实告诉调用方，见 ip_source 注释。
 #
-#  时间窗 T 的标定依据：日志时间戳是连接结束时刻，所以"刚刚断开"的人的时间戳离现在
-#  最多只差几十秒（curl 8 秒的案子差 8 秒；浏览器播放器断开后重启一次一般也在
-#  几十秒量级）。T=90 秒能覆盖"刚断开/刚重连"的人，又不会把几十分钟前就没人用的
-#  老地址误认成当前观众（实测本机日志里 192.168.1.105 最后一次是 09:46、
-#  192.168.1.2 是 10:10，用 90 秒窗都能正确排除）。
+#  时间窗 T 的标定依据，日志时间戳是连接结束时刻，所以"刚刚断开"的人的时间戳离现在
+#  最多只差几十秒，curl 8 秒的案子差 8 秒。浏览器播放器断开后重启一次一般也在
+#  几十秒量级。T=90 秒能覆盖"刚断开/刚重连"的人，又不会把几十分钟前就没人用的
+#  老地址误认成当前观众，实测本机日志里 192.168.1.105 最后一次是 09:46
+#  192.168.1.2 是 10:10，用 90 秒窗都能正确排除。
 NGINX_CONTAINER = "srs-edge-nginx"
 LOG_WINDOW_SEC = 90          # 见上面标定说明
-# "观看页还开着"的窗口要**短得多**：播放器每 3 秒探一次 /streamstatus，
-# 真正在看的人 15 秒内一定有一条；而已经关掉页面的人会停。
-# 用 90 秒会把人"刚走"的探测也算成还在看（2026-10-17 实测踩到：把另一个刚关页面
-# 的人的地址，安到了新进来的观众头上）。
+# "观看页还开着"的窗口要短得多，播放器每 3 秒探一次 /streamstatus
+# 真正在看的人 15 秒内一定有一条。而已经关掉页面的人会停。
+# 用 90 秒会把人"刚走"的探测也算成还在看，261017实测，把另一个刚关页面
+# 的人的地址，安到了新进来的观众头上。
 LOG_PAGE_WINDOW_SEC = 15
 LOG_TAIL_LINES = 2000        # docker logs --tail
 
-# 访问日志的一行（nginx 默认 combined 格式前面那段）：
+# 访问日志的一行，nginx 默认 combined 格式前面那段
 #   1.2.3.4 - - [14/Oct/2026:13:58:41 +0800] "GET /live/livestream.flv HTTP/1.1" 200 ...
 _LOG_RE = re.compile(
     r'^(?P<ip>\S+)\s+\S+\s+\S+\s+\[(?P<ts>[^\]]+)\]\s+'
@@ -279,9 +279,9 @@ _LOG_RE = re.compile(
 
 
 def _norm_ip(ip):
-    """规范日志里的地址：去掉 IPv6 的 []、把 IPv4-mapped IPv6 还原成 IPv4。
+    """规范日志里的地址，去掉 IPv6 的 []，把 IPv4-mapped IPv6 还原成 IPv4。
 
-    nginx 监听 IPv6 时 $remote_addr 可能给 `::ffff:192.168.1.33`；纯 v6 给 `::1`。
+    nginx 监听 IPv6 时 $remote_addr 可能给 `::ffff:192.168.1.33`。纯 v6 给 `::1`。
     """
     ip = (ip or "").strip()
     if ip.startswith("[") and ip.endswith("]"):
@@ -293,7 +293,7 @@ def _norm_ip(ip):
 
 
 def _is_loopback(ip):
-    """127.0.0.0/8、::1 都算环回（用标准库判，IPv4/IPv6 都稳）。"""
+    """127.0.0.0/8，::1 都算环回，用标准库判，IPv4/IPv6 都稳。"""
     import ipaddress
     try:
         return ipaddress.ip_address(ip).is_loopback
@@ -302,7 +302,7 @@ def _is_loopback(ip):
 
 
 def _parse_nginx_ts(ts):
-    """把 `14/Oct/2026:13:58:41 +0800` 转成 epoch 秒；失败返回 None。"""
+    """把 `14/Oct/2026:13:58:41 +0800` 转成 epoch 秒。失败返回 None。"""
     try:
         return time.mktime(time.strptime(ts.strip(), "%d/%b/%Y:%H:%M:%S %z"))
     except Exception:
@@ -313,14 +313,14 @@ def recent_live_ips(window=LOG_WINDOW_SEC, tail=LOG_TAIL_LINES, want="live"):
     """从 nginx 访问日志里捞出最近 window 秒内访问过某类路径的客户端地址。
 
     want:
-      "live" —— 只看 `/live/...`（流连接）。⚠️ 日志是**连接结束**时才写的，
-                所以"正在看的人"在他断开前**根本不在日志里**。
-      "page" —— 只看 `/streamstatus`（播放器每 3 秒探一次的**短请求**，一问一答
-                立刻落日志）。它反映的是"这台的观看页还开着"，用来补上面那个缺口
-                （2026-10-17 用户看到列表里冒出一个 127.0.0.1，就是这个缺口造成的：
-                 真观众 192.168.1.2 正在看，流连接还没结束 → 日志里没有他）。
+      "live"，只看 `/live/...`，流连接。注意，日志是连接结束时才写的
+                所以"正在看的人"在他断开前根本不在日志里。
+      "page"，只看 `/streamstatus`，播放器每 3 秒探一次的短请求，一问一答
+                立刻落日志。它反映的是"这台的观看页还开着"，用来补上面那个缺口
+，261017列表里冒出一个 127.0.0.1，就是这个缺口造成的
+                 真观众 192.168.1.2 正在看，流连接还没结束，日志里没有他。
 
-    返回 [(ip, last_epoch), ...]，按时间从新到旧；任何异常都返回 []。
+    返回 [(ip, last_epoch), ...]，按时间从新到旧。任何异常都返回 []。
     """
     rc, out = sh("docker logs --tail %d %s" % (tail, NGINX_CONTAINER), timeout=20)
     if not out:
@@ -345,7 +345,7 @@ def recent_live_ips(window=LOG_WINDOW_SEC, tail=LOG_TAIL_LINES, want="live"):
                 continue
         ts = _parse_nginx_ts(m.group("ts"))
         if ts is None or (now - ts) > window or ts > now + 60:
-            continue           # 太老的不算；日志时钟离谱的也不认
+            continue           # 太老的不算。日志时钟离谱的也不认
         ip = _norm_ip(m.group("ip"))
         if not ip:
             continue
@@ -370,16 +370,16 @@ def stream_payload():
 def viewers_payload():
     """GET /viewers 的返回体。
 
-    口径：观众只算 `_play_clients()` 那一种（type 含 play 且不是 rtmp-play）。
-    真实 IP 优先取 nginx 日志；日志里没有的（例如连接还没断）就用 SRS 的 ip
-    并把 ip_source 标成 "srs" —— **绝不猜**，对不上就老实回落。
+    口径，观众只算 `_play_clients()` 那一种，type 含 play 且不是 rtmp-play。
+    真实 IP 优先取 nginx 日志。日志里没有的，例如连接还没断，就用 SRS 的 ip
+    并把 ip_source 标成 "srs"，绝不猜，对不上就老实回落。
 
-    注意：ip_source == "log" 只说明"这个人最近 window 秒内从这里看过"，
-    日志是在连接**结束**时才写的，所以它**可能包含刚断开的人**；
+    注意，ip_source == "log" 只说明"这个人最近 window 秒内从这里看过"
+    日志是在连接结束时才写的，所以它可能包含刚断开的人。
     判断"还在不在看"要看 alive / 有没有出现在 SRS 的 clients 里。
     """
     mine = my_ip()
-    line = conf_get("LINE", "")          # 线路号**可以没有**（不是身份标识）
+    line = conf_get("LINE", "")          # 线路号可以没有，不是身份标识
     name = my_name()
     stream = stream_payload()
 
@@ -389,7 +389,7 @@ def viewers_payload():
     except Exception:
         clients = []
 
-    # 要匹配的路径：本机这一路流的 HTTP-FLV 地址
+    # 要匹配的路径，本机这一路流的 HTTP-FLV 地址
     plays = []
     for c in clients:
         ctype = str(c.get("type") or "")
@@ -402,10 +402,10 @@ def viewers_payload():
             url = c.get("tcUrl") or ""
         plays.append({"c": c, "url": url})
 
-    # 真实地址的两个来源，按可信度排序：
-    #   ① 日志里 /live/ 的记录（直接证据，但**连接结束时才写**）
-    #   ② 日志里 /streamstatus 的记录（观看页还开着，一问一答立刻落日志）
-    # 环回地址一律丢掉（那是本机 nginx 自己）。
+    # 真实地址的两个来源，按可信度排序
+    #   ① 日志里 /live/ 的记录，直接证据，但连接结束时才写
+    #   ② 日志里 /streamstatus 的记录，观看页还开着，一问一答立刻落日志
+    # 环回地址一律丢弃，那是本机 nginx 自己。
     log_ips = []          # [(ip, "log"|"page")]
     try:
         live = [ip for ip, _ts in recent_live_ips() if not _is_loopback(ip)]
@@ -428,14 +428,14 @@ def viewers_payload():
         ip = srs_ip
         src = "srs"
         # 一条 SRS 观众对一条日志地址，逐条认领。
-        # 只有 SRS 自己报的地址没用（环回，或干脆没报）时才用日志里的地址，
-        # 这样永远不会拿"推断出来的地址"去覆盖 SRS 已经给的真地址 —— 宁可不猜。
+        # 只有 SRS 自己报的地址没用，环回，或直接没报，时才用日志里的地址
+        # 这样永远不会拿"推断出来的地址"去覆盖 SRS 已经给的真地址，宁可不猜。
         if used < len(log_ips) and (not srs_ip or _is_loopback(srs_ip)):
             ip, src = log_ips[used]
             used += 1
         out.append({
             "id": "edge-%s-%d" % (mine, i),
-            # 从机 SRS 里这个连接的**真实 id** —— 主机网页点「踢出」时要用的就是它
+            # 从机 SRS 里这个连接的真实 id，主机网页点踢出时要用的就是它
             "srs_id": str(c.get("id") or ""),
             "ip": ip,
             "url": p["url"],
@@ -449,7 +449,7 @@ def viewers_payload():
             "ip_source": src,
         })
 
-    # 日志时间窗 + 这一场的场次信息（方便主机/人排查；不是必须字段）
+    # 日志时间窗 + 这一场的场次信息，方便主机/人排查。不是必须字段
     meta = session_snapshot()
 
     return {
@@ -459,36 +459,36 @@ def viewers_payload():
         "stream": stream,
         "count": len(out),
         "viewers": out,
-        # —— 以下为附加信息，方便排查，不影响上面那些字段的语义 ——
+        #以下为附加信息，方便排查，不影响上面那些字段的语义
         "log_window_sec": LOG_WINDOW_SEC,
         "log_ip_count": len(log_ips),
         "session_start": meta["start"],
         "session_samples": meta["samples"],
         "session_peak": meta["peak"],
         "session_end_sec": SESSION_END_SEC,
-        "log_note": "IP 由 nginx 访问日志推断（日志在连接结束时才写，"
-                    "可能包含刚断开的人）；日志里没有的用 SRS 的 ip 并标 ip_source=srs",
+        "log_note": "IP 由 nginx 访问日志推断，日志在连接结束时才写，"
+                    "可能包含刚断开的人。日志里没有的用 SRS 的 ip 并标 ip_source=srs",
     }
 
 
 def kick_client(client_id):
-    """踢掉**本机 SRS**上的一个观看连接（主机网页的「踢出」按钮点到从机观众时用）。
+    """踢掉本机 SRS上的一个观看连接，主机网页的踢出按钮点到从机观众时用。
 
-    为什么从机要自己提供这个：踢人的动作只能对"连接所在的那台 SRS"做。
-    主机网页的踢出按钮打的是**主机 SRS**，从机的观众不在主机 SRS 里，所以
-    主机那边只能把请求转给从机，由从机 agent 本地执行（2026-10-17 用户要求"做成能踢的"）。
+    为什么从机要自己提供这个，踢人的动作只能对"连接所在的那台 SRS"做。
+    主机网页的踢出按钮打的是主机 SRS，从机的观众不在主机 SRS 里，所以
+    主机该处只能把请求转给从机，由从机 agent 本地执行 261017做成能踢的。
 
-    安全约定（都很重要）：
-      * id 先校验格式（只允许字母数字和 _ . -），再**去本机 SRS 的客户端列表里核对**
-        —— 不认识的 id 直接拒绝，绝不拼一个 URL 去"试试看"；
-      * 只允许删 `type` 含 play 且不是 rtmp-play 的**观看**连接：
-        推流端、以及从机回源主机的那条 rtmp-play，一律拒绝；
-      * 删完**再查一次**确认真的没了，才返回 ok —— 不做"看起来成功"的假动作。
+    安全约定，都很重要
+      * id 先校验格式，只允许字母数字和 _ . -，再去本机 SRS 的客户端列表里核对
+，不认识的 id 直接拒绝，绝不拼一个 URL 去"试试看"。
+      * 只允许删 `type` 含 play 且不是 rtmp-play 的观看连接
+        推流端，以及从机回源主机的那条 rtmp-play，一律拒绝。
+      * 删完再查一次确认真的没了，才返回 ok，不做"看起来成功"的假动作。
     """
     import urllib.request
     cid = str(client_id or "").strip()
     if not cid:
-        return {"ok": False, "message": "没给连接 id"}
+        return {"ok": False, "message": "缺少连接 id"}
     if not re.match(r"^[A-Za-z0-9_.-]{1,64}$", cid):
         return {"ok": False, "message": "连接 id 不合法"}
 
@@ -504,33 +504,33 @@ def kick_client(client_id):
             target = c
             break
     if target is None:
-        return {"ok": False, "message": "这个连接已经不在了（可能刚断开），刷新看看"}
+        return {"ok": False, "message": "这个连接已经不在了，可能刚断开，刷新看看"}
 
     ctype = str(target.get("type") or "")
     if "play" not in ctype or ctype == "rtmp-play":
-        return {"ok": False, "message": "拒绝：这不是观众连接（type=%s）" % (ctype or "?")}
+        return {"ok": False, "message": "拒绝，这不是观众连接，type=%s，" % (ctype or "?")}
 
     try:
         req = urllib.request.Request(SRS_API + "/clients/" + cid, method="DELETE")
         with urllib.request.urlopen(req, timeout=6) as resp:
             resp.read()
     except Exception as exc:
-        return {"ok": False, "message": "SRS 没接受这次踢人：%s" % exc}
+        return {"ok": False, "message": "SRS 没接受这次踢人，%s" % exc}
 
-    # 复核：SRS 是**异步**断开连接的（DELETE 返回时连接可能还在，实测要 3~4 秒才从
-    # clients 列表里消失）。所以给最多约 3 秒耐心；到点还没消失也**不算失败** ——
-    # DELETE 已经被 SRS 接受（否则上面就抛异常了），如实回"已发出、需要几秒"，
-    # 别让管理员看到"踢出失败"却其实已经断了。
+    # 复核，SRS 是异步断开连接的，DELETE 返回时连接可能还在，实测要 3~4 秒才从
+    # clients 列表里消失。所以给最多约 3 秒耐心。到点还没消失也不算失败
+    # DELETE 已经被 SRS 接受，否则上面就抛异常了，如实回"已发出，需要几秒"
+    # 避免管理员看到"踢出失败"却实际上已经断了。
     for _ in range(12):
         if not any(str(c.get("id")) == cid for c in _list_clients()):
-            return {"ok": True, "message": "已踢出 %s（%s）" % (cid, target.get("ip") or "?")}
+            return {"ok": True, "message": "已踢出 %s，%s，" % (cid, target.get("ip") or "?")}
         time.sleep(0.25)
-    return {"ok": True, "message": "已发出踢出指令（%s，SRS 断开连接需要几秒）"
+    return {"ok": True, "message": "已发出踢出指令，%s，SRS 断开连接需要几秒，"
                                    % (target.get("ip") or "?")}
 
 
 def _new_session(st, name, now):
-    """开一场新的：把上一场的统计全部复位，start 从这一刻算。"""
+    """开一场新的，把上一场的统计全部复位，start 从这一刻算。"""
     st["stream"] = name
     st["start_unix"] = now
     st["start"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(now))
@@ -543,7 +543,7 @@ def _new_session(st, name, now):
 
 
 def session_snapshot():
-    """当前场次的几个只读字段（给 /viewers 看，方便确认有没有收尾）。"""
+    """当前场次的几个只读字段，给 /viewers 看，方便确认有没有收尾。"""
     with _view_lock:
         st = _view_state
         return {"stream": st["stream"], "start": st["start"],
@@ -554,10 +554,10 @@ def session_snapshot():
 def _resolve_play_ips(plays):
     """把 SRS 里那些 127.0.0.1 的观看连接，换成 nginx 日志里看到的真实观众地址。
 
-    2026-10-26 修：设备表原来直接用 SRS 的 ip，而观众是经本机 nginx 反代进来的，
-    SRS 眼里**全是 127.0.0.1** → 几十个人被算成同一台设备（用户报"导出的设备数量严重不对"）。
-    这里沿用 /viewers 那套办法：从 nginx 访问日志里捞最近的观看地址（/live/ 记录 + /streamstatus 探测），
-    按顺序分配给环回的观看连接；分不到的就保留原地址（宁可不猜）。
+    261026修，设备表原来直接用 SRS 的 ip，而观众是经本机 nginx 反代进来的
+    SRS 眼里全是 127.0.0.1，几十个人被算成同一台设备，导出的设备数量严重不对。
+    这里沿用 /viewers 那套办法，从 nginx 访问日志里捞最近的观看地址，/live/ 记录 + /streamstatus 探测
+    按顺序分配给环回的观看连接。分不到的就保留原地址，宁可不猜。
     """
     try:
         cand = []
@@ -584,7 +584,7 @@ def collect_viewers():
     """采样一次，更新当前场次的统计。
 
     返回 (本次观众数, 需要补报的 payload 或 None)。
-    第二个返回值是给"这一场刚收尾"用的：准备清零之前把最后一份数据交给调用方去上报。
+    第二个返回值是给"这一场刚收尾"用的，准备清零之前把最后一份数据交给调用方去上报。
     """
     plays = _resolve_play_ips(_play_clients())
     now = time.time()
@@ -593,13 +593,13 @@ def collect_viewers():
         st = _view_state
 
         if not plays:
-            # 没人看：先留着（30 秒采一次，中间断一下很正常），超过阈值才收尾
+            # 没人看，先留着，30 秒采一次，中间断一下很正常，超过阈值才收尾
             if st["session_key"] and st["last_seen"] and \
                     (now - st["last_seen"]) > SESSION_END_SEC:
                 pl = _payload_locked(st)
                 if pl and (now - st.get("last_push", 0) >= 60):
                     final_payload = pl     # 还没报过，收尾前补报一次
-                # 这一场到此为止，全部复位；下次有人看就是新的一场
+                # 这一场到此为止，全部复位。下次有人看就是新的一场
                 st["session_key"] = ""
                 st["stream"] = ""
                 st["start_unix"] = 0.0
@@ -624,8 +624,8 @@ def collect_viewers():
         if n > st["peak"]:
             st["peak"] = n
 
-        # 设备表：口径和主机一样（每 3 秒被播放器探测一次的那种"在场"，
-        # 这里退化成"每次采样见到就记一笔"）
+        # 设备表，口径和主机一样，每 3 秒被播放器探测一次的那种"在场"
+        # 这里退化成"每次采样见到就记一笔"
         seen = set()
         for cip, _n in plays:
             if not cip or cip in seen:
@@ -641,7 +641,7 @@ def collect_viewers():
 
 
 def push_payload(payload):
-    """把已经打包好的一份统计发给主机（收尾补报用，失败就算了，不抛异常）。"""
+    """把已经打包好的一份统计发给主机，收尾补报用，失败就算了，不抛异常。"""
     if not payload:
         return False
     import urllib.request
@@ -661,12 +661,12 @@ def push_payload(payload):
             resp.read()
         return True
     except Exception as exc:
-        sys.stderr.write("收尾补报统计失败：%s\n" % exc)
+        sys.stderr.write("收尾补报统计失败，%s\n" % exc)
         return False
 
 
 def _payload_locked(st):
-    """在已持锁的前提下打包这一场（给收尾补报用）。"""
+    """在已持锁的前提下打包这一场，给收尾补报用。"""
     if not st["session_key"]:
         return None
     devices = []
@@ -700,7 +700,7 @@ def stats_payload():
 
 
 def push_stats():
-    """把本机这一场的统计推给主机（走 /edge/stats，和注册用同一个密钥）。"""
+    """把本机这一场的统计推给主机，走 /edge/stats，和注册用同一个密钥。"""
     import urllib.request
     mid = conf_get("MASTER_IP", "")
     mport = conf_get("MASTER_WATCH_PORT", "8888")
@@ -720,19 +720,19 @@ def push_stats():
             resp.read()
         return True
     except Exception as exc:
-        sys.stderr.write("上报统计失败：%s\n" % exc)
+        sys.stderr.write("上报统计失败，%s\n" % exc)
         return False
 
 
 def stats_loop():
-    """每 30 秒采一次；每 60 秒上报一次（和主机的采样节奏对齐）。"""
+    """每 30 秒采一次。每 60 秒上报一次，和主机的采样节奏对齐。"""
     def run():
         while True:
             try:
                 _n, final_payload = collect_viewers()
                 now = time.time()
                 if final_payload:
-                    # 这一场刚收尾：先把最后一份数据补报给主机（失败无所谓）
+                    # 这一场刚收尾，先把最后一份数据补报给主机，失败无所谓
                     if push_payload(final_payload):
                         with _view_lock:
                             _view_state["last_push"] = now
@@ -741,7 +741,7 @@ def stats_loop():
                         with _view_lock:
                             _view_state["last_push"] = now
             except Exception as exc:
-                sys.stderr.write("统计采集出错：%s\n" % exc)
+                sys.stderr.write("统计采集出错，%s\n" % exc)
             time.sleep(30)
     threading.Thread(target=run, daemon=True).start()
 
@@ -766,7 +766,7 @@ def status_payload():
         "viewers": s["viewers"],
         "kbps": s["kbps"],
         "out_kbps": s.get("out_kbps", 0),
-        # 当前这一场的统计场次（空字符串 = 已经收尾，没人看）
+        # 当前这一场的统计场次，空字符串 = 已经收尾，没人看
         "session_start": sess["start"],
         "session_stream": sess["stream"],
         "session_peak": sess["peak"],
@@ -776,7 +776,7 @@ def status_payload():
 
 
 def do_rename(name, line):
-    """改名字/线路号：写进 edge.conf，再让 edgeconfig 重新渲染（会生成 nav.js）。"""
+    """改名字/线路号，写进 edge.conf，再让 edgeconfig 重新渲染，会生成 nav.js。"""
     bad = [ch for ch in (name or "") if ch in '"\\\n\r']
     if bad:
         return {"ok": False, "message": "名字里不能有引号或换行"}
@@ -784,22 +784,22 @@ def do_rename(name, line):
     args = []
     if name:
         args.append("name=" + name)
-    # 2026-10-17：线路号可以留空（= 清掉）。传 None 表示"别动它"。
+    # 261017，线路号可以留空，= 清除。传 None 表示"不要修改"。
     if line is not None:
         line_s = str(line).strip()
         if line_s and not line_s.isdigit():
             return {"ok": False, "message": "线路号要么留空，要么填数字"}
         args.append("line=" + line_s)
     if not args:
-        return {"ok": False, "message": "没给要改的内容"}
+        return {"ok": False, "message": "缺少要修改的内容"}
 
     rc, out = sh("%s set %s" % (EDGECONFIG, " ".join("'%s'" % a for a in args)), timeout=60)
     if rc != 0:
-        return {"ok": False, "message": "改配置失败：%s" % out[-300:]}
+        return {"ok": False, "message": "改配置失败，%s" % out[-300:]}
 
-    # 改完重新加载 nginx，让新名字/线路号立刻生效（nav.js 是 nginx 直接发的）
+    # 改完重新加载 nginx，让新名字/线路号立刻生效，nav.js 是 nginx 直接发的
     sh("docker exec srs-edge-nginx nginx -s reload", timeout=30)
-    return {"ok": True, "message": "已改为：%s" % "、".join(args), "output": out[-600:]}
+    return {"ok": True, "message": "已改为，%s" % "，".join(args), "output": out[-600:]}
 
 
 def do_restart():
@@ -851,7 +851,7 @@ class Handler(BaseHTTPRequestHandler):
             return {}
 
     def log_message(self, fmt, *args):
-        # 打一行简短的访问日志（systemd 会收进 journal）
+        # 打一行简短的访问日志，systemd 会收进 journal
         sys.stderr.write("[%s] %s %s\n" % (time.strftime("%H:%M:%S"), self.client_address[0],
                                            fmt % args))
 
@@ -862,7 +862,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json({"ok": False, "message": "来源不允许"}, 403)
 
         if path == "/ping":
-            # 探测连通性：不要令牌（主机只想知道"活着吗"），但仍然限制来源网段
+            # 探测连通性，不要令牌，主机只想知道"活着吗"，但仍然限制来源网段
             return self._json({"ok": True, "role": "edge",
                                "line": conf_get("LINE", ""),
                                "name": my_name(),
@@ -875,12 +875,12 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(status_payload())
 
         if path == "/viewers":
-            # 只读：给主机合并用的"本机当前观看者 + 真实 IP"
+            # 只读，给主机合并用的"本机当前观看者 + 真实 IP"
             try:
                 return self._json(viewers_payload())
             except Exception as exc:
                 # 只读接口绝不能因为异常影响直播，也不能 500
-                return self._json({"ok": False, "message": "采集失败：%s" % exc})
+                return self._json({"ok": False, "message": "采集失败，%s" % exc})
 
         return self._json({"ok": False, "message": "没有这个接口"}, 404)
 
@@ -893,7 +893,7 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/rename":
             b = self._body()
-            # line 没传 → None（不动）；传了（哪怕是空串）→ 按传的值改，空串=清掉线路号
+            # line 没传，None，不动。传了，哪怕是空串，按传入的值修改，空串=清除线路号
             line_arg = None
             if "line" in b:
                 line_arg = str(b.get("line") or "").strip()
@@ -901,21 +901,21 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/restart":
             return self._json(do_restart())
         if path == "/kick":
-            # 踢掉本机 SRS 上的一个**观看**连接（主机网页的「踢出」按钮转过来的）。
-            # 任何异常都吞掉，绝不影响直播；也不允许误删推流端/回源连接（见 kick_client）。
+            # 踢掉本机 SRS 上的一个观看连接，主机网页的踢出按钮转过来的。
+            # 任何异常都吞掉，绝不影响直播。也不允许误删推流端/回源连接，见 kick_client。
             b = self._body()
             try:
                 return self._json(kick_client(b.get("id") or b.get("client_id")))
             except Exception as exc:
-                return self._json({"ok": False, "message": "踢人失败：%s" % exc})
+                return self._json({"ok": False, "message": "踢人失败，%s" % exc})
         return self._json({"ok": False, "message": "没有这个接口"}, 404)
 
 
 def register_to_master():
-    """把"我在哪、我叫什么、我的令牌"告诉主机（主机网页靠它发现从机）。
+    """把"我在哪，我叫什么，我的令牌"告诉主机，主机网页靠它发现从机。
 
-    为什么用"上报"而不是"主人手输从机地址"：用户要的是**装完就出现在主机网页上**。
-    从机知道自己的 IP/线路/名字/令牌，主机只需要接收并保存 —— 这一步就是注册。
+    为什么用"上报"而不是"主人手输从机地址"，需要的是装完就出现在主机网页上。
+    从机知道自己的 IP/线路/名字/令牌，主机只需要接收并保存，这一步就是注册。
     隔几分钟重报一次，主机重启过也能自动恢复。
     """
     import urllib.request
@@ -941,10 +941,10 @@ def register_to_master():
             headers={"Content-Type": "application/json"}, method="POST")
         with urllib.request.urlopen(req, timeout=6) as resp:
             body = resp.read().decode("utf-8", "replace")
-        sys.stderr.write("已向主机注册：%s -> %s\n" % (url, body[:120]))
+        sys.stderr.write("已向主机注册，%s -> %s\n" % (url, body[:120]))
         return True
     except Exception as exc:
-        sys.stderr.write("向主机注册失败（%s）：%s\n" % (url, exc))
+        sys.stderr.write("向主机注册失败，%s，%s\n" % (url, exc))
         return False
 
 
@@ -952,7 +952,7 @@ def register_loop():
     """启动时先试一次，之后每 5 分钟一次。"""
     import threading
     def run():
-        for _ in range(10):          # 启动阶段多试几次（主机可能还没起来）
+        for _ in range(10):          # 启动阶段多试几次，主机可能还未启动
             if register_to_master():
                 break
             time.sleep(6)
@@ -966,7 +966,7 @@ def register_loop():
 def main():
     port = int(conf_get("AGENT_PORT", str(PORT)) or PORT)
     srv = ThreadingHTTPServer(("0.0.0.0", port), Handler)
-    sys.stderr.write("edge-agent 已在 0.0.0.0:%d 上启动（%s%s）\n"
+    sys.stderr.write("edge-agent 已在 0.0.0.0:%d 上启动，%s%s，\n"
                      % (port, my_name(),
                         ("，线路 %s" % conf_get("LINE", "")) if conf_get("LINE", "") else ""))
     register_loop()

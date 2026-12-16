@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""生成播放器的默认占位封面（1920x1080，16:9）。
+"""生成播放器的默认占位封面，1920x1080，16:9。
 
-设计说明：
+设计说明
   - 与播放器/面板一致的深色科技风底色，中心一个"待播"图标
   - 加轻微网格纹理和径向光晕，避免大片纯色的廉价感
   - 尺寸固定 1920x1080，和播放器容器的 16:9 一致，不会变形
@@ -68,7 +68,7 @@ def main(out_path):
     img = Image.blend(img, grid, 0.35)
     d = ImageDraw.Draw(img)
 
-    # --- 中心径向光晕（单独一层做模糊） ---
+    # --- 中心径向光晕，单独一层做模糊，---
     glow = Image.new("RGB", (W, H), (0, 0, 0))
     gdr = ImageDraw.Draw(glow)
     cx, cy = W // 2, H // 2 - 40
@@ -78,7 +78,7 @@ def main(out_path):
     img = Image.blend(img, Image.blend(img, glow, 0.9), 0.75)
     d = ImageDraw.Draw(img)
 
-    # --- 中央"待播"图标：圆环 + 摄像头轮廓 ---
+    # --- 中央"待播"图标，圆环 + 摄像头轮廓 ---
     ring_r = 118
     d.ellipse([cx - ring_r, cy - ring_r, cx + ring_r, cy + ring_r],
               outline=ACCENT_DIM, width=6)
@@ -116,7 +116,7 @@ def main(out_path):
     tip_font = find_font(28)
     centered_text(d, "本页面每 3 秒自动检测一次直播状态", tip_font, H - 92, FG_FAINT)
 
-    # --- 四角装饰（取景框感） ---
+    # --- 四角装饰，取景框感，---
     m, ln = 56, 56
     for (x0, y0, dx, dy) in (
         (m, m, 1, 1), (W - m, m, -1, 1), (m, H - m, 1, -1), (W - m, H - m, -1, -1)
