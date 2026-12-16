@@ -307,8 +307,11 @@ uninstall_system() {
   systemctl disable --now srs-auth.service >/dev/null 2>&1 || true
   systemctl disable --now live-alert.timer >/dev/null 2>&1 || true
   systemctl disable --now live-alert.service >/dev/null 2>&1 || true
+  systemctl disable --now live-record-cleanup.timer >/dev/null 2>&1 || true
+  systemctl disable --now live-record-cleanup.service >/dev/null 2>&1 || true
   rm -f /etc/systemd/system/srs-auth.service /etc/systemd/system/live-alert.service \
-        /etc/systemd/system/live-alert.timer
+        /etc/systemd/system/live-alert.timer \
+        /etc/systemd/system/live-record-cleanup.service /etc/systemd/system/live-record-cleanup.timer
   systemctl daemon-reload >/dev/null 2>&1 || true
   rm -f /etc/sudoers.d/live-control
   rm -f /usr/local/bin/livecheck /usr/local/bin/livereboot /usr/local/bin/liveconfig
@@ -362,6 +365,47 @@ check_existing() {
   esac
 }
 
+setup_record_cleanup() {
+  # 录像容量清理脚本与定时器，使用率达到 80% 时从最旧的录像删起，保留约 20% 冗余
+  if [ ! -f "$BUNDLE_DIR/record_cleanup.py" ] && [ ! -f "$INSTALL_DIR/record_cleanup.py" ]; then
+    warn "  没找到 record_cleanup.py，录像自动清理不安装，不影响其他功能，"
+    return 0
+  fi
+  if [ -f "$BUNDLE_DIR/record_cleanup.py" ]; then
+    cp -f "$BUNDLE_DIR/record_cleanup.py" "$INSTALL_DIR/record_cleanup.py" || warn "  录像清理脚本复制失败，自动清理暂不可用，"
+  fi
+  chmod 755 "$INSTALL_DIR/record_cleanup.py" 2>/dev/null || true
+  cat > /etc/systemd/system/live-record-cleanup.service <<EOF
+[Unit]
+Description=局域网直播系统 录像容量清理
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=$(command -v python3) $INSTALL_DIR/record_cleanup.py --used-threshold 80 --free-target 21
+Nice=10
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=multi-user.target
+EOF
+  cat > /etc/systemd/system/live-record-cleanup.timer <<EOF
+[Unit]
+Description=每 10 分钟检查一次录像目录容量
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+  systemctl daemon-reload >/dev/null 2>&1 || true
+  systemctl enable live-record-cleanup.timer >/dev/null 2>&1 || true
+  systemctl restart live-record-cleanup.timer >/dev/null 2>&1 || true
+}
+
 repair_existing() {
   section "升级 / 修复"
   if [ "$DRY_RUN" = "1" ]; then
@@ -379,6 +423,9 @@ repair_existing() {
   # 这一步还能可正常执行，它会把好的那份重新生成出来。
   python3 "$INSTALL_DIR/templates/apply.py" --write --restart || \
     die "重新生成失败，上面写了原因，没有文件被改动。可以先排查，或看 manual.md 的排查一节。"
+
+  say "  更新录像容量清理脚本与定时器，使用率达到 80% 时删最旧录像，保留约 20% 冗余，"
+  setup_record_cleanup
 
   say ""
   ok "  升级 / 修复完成。密码，推流密钥，封面，观看统计都没有动。"
@@ -472,6 +519,7 @@ print_plan() {
   say "  5) 建 Python 虚拟环境并装 Flask。写推流密钥。按需设置网页密码"
   say "  6) 建 systemd 服务 srs-auth，开机自启，配 sudo 白名单，装 livecheck / livereboot / liveconfig"
   say "  6b) 创建告警自动检查定时器 live-alert.timer，每分钟检查一次，状态变化时才发送通知，"
+  say "  6c) 创建录像容量清理定时器 live-record-cleanup.timer，每 10 分钟检查一次，使用率达到 80% 时删最旧录像，保留约 20% 冗余，"
   say "  7) 限制容器与系统日志大小。生成默认封面。拉镜像"
   say "  8) 使用 docker compose up -d 启动容器。将 SRS 镜像自带的官方控制台与播放器复制到网页目录。最后执行一次 livecheck"
   say "，官方控制台与播放器无需联网下载，也不再询问，直接从镜像中复制，"
@@ -832,7 +880,9 @@ EOF
   systemctl enable live-alert.timer >/dev/null 2>&1 || true
   systemctl restart live-alert.timer >/dev/null 2>&1 || true
 
-  ok "  服务与快捷命令就绪，livecheck / livereboot / liveconfig / 告警定时器"
+  setup_record_cleanup
+
+  ok "  服务与快捷命令就绪，livecheck / livereboot / liveconfig / 告警定时器 / 录像清理定时器"
 }
 
 # ============================================================================
